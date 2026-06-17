@@ -1,0 +1,32 @@
+/// Centralized route paths/names for go_router.
+class Routes {
+  Routes._();
+
+  static const splash = '/';
+  static const login = '/login';
+  static const register = '/register';
+  static const forgotPassword = '/forgot-password';
+  static const tenantSelection = '/tenant-selection';
+
+  // Shell tabs
+  static const home = '/home';
+  static const bookingList = '/booking';
+  static const antrian = '/antrian';
+  static const chatList = '/chat';
+  static const profile = '/profile';
+
+  // Sub-routes
+  static const bookingCreate = '/booking/create';
+  static const bookingDetail = '/booking/detail';
+  static const chatDetail = '/chat/detail';
+  static const notifications = '/notifications';
+  static const reminder = '/reminder';
+  static const historyService = '/history/service';
+  static const historyServiceDetail = '/history/service/detail';
+  static const historyPenjualan = '/history/penjualan';
+  static const historyPenjualanDetail = '/history/penjualan/detail';
+  static const membership = '/profile/membership';
+  static const myVehicles = '/profile/vehicles';
+  static const settings = '/profile/settings';
+  static const changePassword = '/profile/change-password';
+}

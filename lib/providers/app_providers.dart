@@ -1,0 +1,123 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../data/models/models.dart';
+import '../data/repositories/repositories.dart';
+
+// ---------------------------------------------------------------------------
+// Repository providers — swap the Mock* impl for an Api* impl to go live.
+// ---------------------------------------------------------------------------
+
+final authRepositoryProvider =
+    Provider<AuthRepository>((ref) => MockAuthRepository());
+final vehicleRepositoryProvider =
+    Provider<VehicleRepository>((ref) => MockVehicleRepository());
+final bookingRepositoryProvider =
+    Provider<BookingRepository>((ref) => MockBookingRepository());
+final antrianRepositoryProvider =
+    Provider<AntrianRepository>((ref) => MockAntrianRepository());
+final historyRepositoryProvider =
+    Provider<HistoryRepository>((ref) => MockHistoryRepository());
+final reminderRepositoryProvider =
+    Provider<ReminderRepository>((ref) => MockReminderRepository());
+final notificationRepositoryProvider =
+    Provider<NotificationRepository>((ref) => MockNotificationRepository());
+final promoRepositoryProvider =
+    Provider<PromoRepository>((ref) => MockPromoRepository());
+final chatRepositoryProvider =
+    Provider<ChatRepository>((ref) => MockChatRepository());
+
+// ---------------------------------------------------------------------------
+// Session state
+// ---------------------------------------------------------------------------
+
+/// Holds current logged-in customer + active tenant.
+class SessionState {
+  final Customer? customer;
+  final Tenant? activeTenant;
+  final List<Tenant> tenants;
+
+  const SessionState({this.customer, this.activeTenant, this.tenants = const []});
+
+  bool get isLoggedIn => customer != null;
+  bool get hasActiveTenant => activeTenant != null;
+
+  SessionState copyWith({
+    Customer? customer,
+    Tenant? activeTenant,
+    List<Tenant>? tenants,
+  }) {
+    return SessionState(
+      customer: customer ?? this.customer,
+      activeTenant: activeTenant ?? this.activeTenant,
+      tenants: tenants ?? this.tenants,
+    );
+  }
+}
+
+class SessionNotifier extends Notifier<SessionState> {
+  @override
+  SessionState build() => const SessionState();
+
+  AuthRepository get _authRepo => ref.read(authRepositoryProvider);
+
+  Future<LoginResult> login(String identifier, String password) async {
+    final result = await _authRepo.login(identifier, password);
+    state = state.copyWith(
+      customer: result.customer,
+      tenants: result.tenantOptions,
+      activeTenant:
+          result.requiresTenantSelection ? null : result.tenantOptions.firstOrNull,
+    );
+    return result;
+  }
+
+  void selectTenant(Tenant tenant) {
+    state = state.copyWith(activeTenant: tenant);
+  }
+
+  Future<void> logout() async {
+    await _authRepo.logout();
+    state = const SessionState();
+  }
+
+  void updateProfile(Customer customer) {
+    state = state.copyWith(customer: customer);
+  }
+}
+
+final sessionProvider =
+    NotifierProvider<SessionNotifier, SessionState>(SessionNotifier.new);
+
+// ---------------------------------------------------------------------------
+// Async data providers (read by screens)
+// ---------------------------------------------------------------------------
+
+final vehiclesProvider = FutureProvider<List<Vehicle>>(
+    (ref) => ref.watch(vehicleRepositoryProvider).list());
+
+final bookingsProvider = FutureProvider<List<Booking>>(
+    (ref) => ref.watch(bookingRepositoryProvider).list());
+
+final servicesProvider = FutureProvider<List<Layanan>>(
+    (ref) => ref.watch(bookingRepositoryProvider).services());
+
+final antrianProvider = FutureProvider<Antrian?>(
+    (ref) => ref.watch(antrianRepositoryProvider).current());
+
+final serviceHistoryProvider = FutureProvider<List<ServiceHistory>>(
+    (ref) => ref.watch(historyRepositoryProvider).services());
+
+final saleHistoryProvider = FutureProvider<List<SaleHistory>>(
+    (ref) => ref.watch(historyRepositoryProvider).sales());
+
+final remindersProvider = FutureProvider<List<Reminder>>(
+    (ref) => ref.watch(reminderRepositoryProvider).list());
+
+final notificationsProvider = FutureProvider<List<NotificationItem>>(
+    (ref) => ref.watch(notificationRepositoryProvider).list());
+
+final promosProvider = FutureProvider<List<Promo>>(
+    (ref) => ref.watch(promoRepositoryProvider).list());
+
+final chatThreadsProvider = FutureProvider<List<ChatThread>>(
+    (ref) => ref.watch(chatRepositoryProvider).threads());
