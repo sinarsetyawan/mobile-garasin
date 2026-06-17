@@ -102,28 +102,72 @@ extension BookingStatusX on BookingStatus {
       };
 }
 
+/// Maps the backend `status_booking` string (BOOKED/CHECKIN/DONE/CANCEL/NO_SHOW)
+/// to the app's [BookingStatus].
+BookingStatus bookingStatusFromApi(String? raw) => switch (raw) {
+      'BOOKED' => BookingStatus.menunggu,
+      'CHECKIN' => BookingStatus.diproses,
+      'DONE' => BookingStatus.selesai,
+      'CANCEL' => BookingStatus.dibatalkan,
+      'NO_SHOW' => BookingStatus.dibatalkan,
+      _ => BookingStatus.menunggu,
+    };
+
+/// A bengkel (cabang) the customer can book at.
+class Bengkel {
+  final String id;
+  final String namaCabang;
+  final String alamat;
+  final String? telepon;
+
+  const Bengkel({
+    required this.id,
+    required this.namaCabang,
+    required this.alamat,
+    this.telepon,
+  });
+
+  factory Bengkel.fromJson(Map<String, dynamic> json) => Bengkel(
+        id: '${json['id'] ?? ''}',
+        namaCabang: (json['namaCabang'] ?? '') as String,
+        alamat: (json['alamat'] ?? '') as String,
+        telepon: (json['telepon'] as String?)?.isEmpty ?? true
+            ? null
+            : json['telepon'] as String,
+      );
+}
+
 class Booking {
   final String id;
-  final String tenantNama;
-  final Vehicle vehicle;
-  final List<Layanan> layanan;
+  final String bengkelNama;
+  final String? bengkelAlamat;
   final DateTime tanggal;
-  final String jam;
   final BookingStatus status;
   final String? nomorAntrian;
 
   const Booking({
     required this.id,
-    required this.tenantNama,
-    required this.vehicle,
-    required this.layanan,
+    required this.bengkelNama,
+    this.bengkelAlamat,
     required this.tanggal,
-    required this.jam,
     required this.status,
     this.nomorAntrian,
   });
 
-  double get total => layanan.fold(0, (s, l) => s + l.harga);
+  factory Booking.fromJson(Map<String, dynamic> json) => Booking(
+        id: '${json['id'] ?? ''}',
+        bengkelNama: (json['namaCabang'] ?? '') as String,
+        bengkelAlamat: (json['alamatCabang'] as String?)?.isEmpty ?? true
+            ? null
+            : json['alamatCabang'] as String,
+        tanggal:
+            DateTime.tryParse('${json['tanggalBooking'] ?? ''}')?.toLocal() ??
+                DateTime.now(),
+        status: bookingStatusFromApi(json['statusBooking'] as String?),
+        nomorAntrian: (json['nomorAntrian'] as String?)?.isEmpty ?? true
+            ? null
+            : json['nomorAntrian'] as String,
+      );
 }
 
 /// Live queue progress stages.

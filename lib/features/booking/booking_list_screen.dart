@@ -12,45 +12,96 @@ import '../../core/widgets/status_chip.dart';
 import '../../data/models/models.dart';
 import '../../providers/app_providers.dart';
 
+/// Statuses considered active (upcoming) vs riwayat (finished/cancelled).
+const _activeStatuses = {
+  BookingStatus.menunggu,
+  BookingStatus.dikonfirmasi,
+  BookingStatus.diproses,
+};
+
 class BookingListScreen extends ConsumerWidget {
   const BookingListScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bookings = ref.watch(bookingsProvider);
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Booking Saya'),
-        toolbarHeight: 64,
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push(Routes.bookingCreate),
-        backgroundColor: AppColors.primary,
-        icon: const Icon(Icons.add, color: Colors.white),
-        label: const Text('Booking Baru',
-            style: TextStyle(color: Colors.white)),
-      ),
-      body: bookings.when(
-        loading: () => const SkeletonList(),
-        error: (e, _) => Center(child: Text('$e')),
-        data: (list) {
-          if (list.isEmpty) {
-            return const EmptyState(
-              title: 'Belum Ada Booking',
-              message: 'Buat booking servis pertama Anda sekarang.',
-              icon: Icons.event_busy,
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Booking Saya'),
+          toolbarHeight: 64,
+          bottom: const TabBar(
+            tabs: [
+              Tab(text: 'Aktif'),
+              Tab(text: 'Riwayat'),
+            ],
+          ),
+        ),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: () => context.push(Routes.bookingCreate),
+          backgroundColor: AppColors.primary,
+          icon: const Icon(Icons.add, color: Colors.white),
+          label: const Text('Booking Baru',
+              style: TextStyle(color: Colors.white)),
+        ),
+        body: bookings.when(
+          loading: () => const SkeletonList(),
+          error: (e, _) => Center(child: Text('$e')),
+          data: (list) {
+            final aktif =
+                list.where((b) => _activeStatuses.contains(b.status)).toList();
+            final riwayat =
+                list.where((b) => !_activeStatuses.contains(b.status)).toList();
+            return TabBarView(
+              children: [
+                _BookingTab(
+                  bookings: aktif,
+                  emptyTitle: 'Belum Ada Booking Aktif',
+                  emptyMessage: 'Buat booking servis pertama Anda sekarang.',
+                ),
+                _BookingTab(
+                  bookings: riwayat,
+                  emptyTitle: 'Belum Ada Riwayat',
+                  emptyMessage:
+                      'Booking yang sudah selesai atau dibatalkan akan tampil di sini.',
+                ),
+              ],
             );
-          }
-          return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(bookingsProvider),
-            child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-              itemCount: list.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 14),
-              itemBuilder: (_, i) => _BookingCard(booking: list[i]),
-            ),
-          );
-        },
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _BookingTab extends ConsumerWidget {
+  const _BookingTab({
+    required this.bookings,
+    required this.emptyTitle,
+    required this.emptyMessage,
+  });
+
+  final List<Booking> bookings;
+  final String emptyTitle;
+  final String emptyMessage;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (bookings.isEmpty) {
+      return EmptyState(
+        title: emptyTitle,
+        message: emptyMessage,
+        icon: Icons.event_busy,
+      );
+    }
+    return RefreshIndicator(
+      onRefresh: () async => ref.invalidate(bookingsProvider),
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+        itemCount: bookings.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 14),
+        itemBuilder: (_, i) => _BookingCard(booking: bookings[i]),
       ),
     );
   }
@@ -65,6 +116,7 @@ class _BookingCard extends ConsumerWidget {
     final canCancel = booking.status == BookingStatus.menunggu ||
         booking.status == BookingStatus.dikonfirmasi;
     return GlassCard(
+      onTap: () => context.push(Routes.bookingDetail, extra: booking),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -72,7 +124,7 @@ class _BookingCard extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  booking.vehicle.label,
+                  booking.bengkelNama,
                   style: const TextStyle(
                       fontWeight: FontWeight.w700, fontSize: 15),
                 ),
@@ -83,18 +135,14 @@ class _BookingCard extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(booking.vehicle.platNomor,
-              style: const TextStyle(
-                  color: AppColors.textSecondary, fontSize: 12.5)),
+          if (booking.bengkelAlamat != null) ...[
+            const SizedBox(height: 4),
+            Text(booking.bengkelAlamat!,
+                style: const TextStyle(
+                    color: AppColors.textSecondary, fontSize: 12.5)),
+          ],
           const Divider(height: 22),
-          _row(Icons.store_mall_directory, booking.tenantNama),
-          const SizedBox(height: 8),
-          _row(Icons.build_outlined,
-              booking.layanan.map((l) => l.namaLayanan).join(', ')),
-          const SizedBox(height: 8),
-          _row(Icons.schedule,
-              '${Formatters.date(booking.tanggal)} • ${booking.jam}'),
+          _row(Icons.schedule, Formatters.date(booking.tanggal)),
           if (booking.nomorAntrian != null) ...[
             const SizedBox(height: 8),
             _row(Icons.confirmation_num_outlined,
@@ -104,14 +152,11 @@ class _BookingCard extends ConsumerWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                Formatters.rupiah(booking.total),
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                  color: AppColors.primary,
-                ),
-              ),
+              const Text('Lihat detail',
+                  style: TextStyle(
+                      color: AppColors.primary,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600)),
               if (canCancel)
                 TextButton(
                   onPressed: () async {

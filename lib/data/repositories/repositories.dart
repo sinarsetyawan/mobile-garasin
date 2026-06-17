@@ -87,57 +87,16 @@ class MockVehicleRepository implements VehicleRepository {
 // ---------------------------------------------------------------------------
 
 abstract class BookingRepository {
+  /// All bookings for the logged-in customer.
   Future<List<Booking>> list();
-  Future<List<Layanan>> services();
-  Future<List<String>> availableTimes(DateTime date);
-  Future<Booking> create(Booking booking);
+
+  /// Bengkel (cabang) the customer can book at.
+  Future<List<Bengkel>> bengkel();
+
+  /// Creates a booking at [cabangId] for the given service [tanggal].
+  Future<Booking> create(String cabangId, DateTime tanggal);
+
   Future<void> cancel(String id);
-}
-
-class MockBookingRepository implements BookingRepository {
-  @override
-  Future<List<Booking>> list() async {
-    await Future.delayed(_delay);
-    return List.unmodifiable(MockData.bookings);
-  }
-
-  @override
-  Future<List<Layanan>> services() async {
-    await Future.delayed(_delay);
-    return MockData.layanan;
-  }
-
-  @override
-  Future<List<String>> availableTimes(DateTime date) async {
-    await Future.delayed(const Duration(milliseconds: 400));
-    return MockData.jamTersedia;
-  }
-
-  @override
-  Future<Booking> create(Booking booking) async {
-    await Future.delayed(_delay);
-    MockData.bookings = [booking, ...MockData.bookings];
-    return booking;
-  }
-
-  @override
-  Future<void> cancel(String id) async {
-    await Future.delayed(_delay);
-    MockData.bookings = MockData.bookings
-        .map((b) => b.id == id
-            ? Booking(
-                id: b.id,
-                tenantNama: b.tenantNama,
-                vehicle: b.vehicle,
-                layanan: b.layanan,
-                tanggal: b.tanggal,
-                jam: b.jam,
-                status: BookingStatus.dibatalkan,
-                nomorAntrian: b.nomorAntrian,
-              )
-            : b)
-        .toList();
-  }
 }
 
 // ---------------------------------------------------------------------------

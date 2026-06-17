@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/network/api_client.dart';
 import '../data/models/models.dart';
 import '../data/repositories/api_auth_repository.dart';
+import '../data/repositories/api_booking_repository.dart';
 import '../data/repositories/repositories.dart';
 
 // ---------------------------------------------------------------------------
@@ -18,7 +19,7 @@ final authRepositoryProvider = Provider<AuthRepository>(
 final vehicleRepositoryProvider =
     Provider<VehicleRepository>((ref) => MockVehicleRepository());
 final bookingRepositoryProvider =
-    Provider<BookingRepository>((ref) => MockBookingRepository());
+    Provider<BookingRepository>((ref) => ApiBookingRepository(ref.watch(dioProvider)));
 final antrianRepositoryProvider =
     Provider<AntrianRepository>((ref) => MockAntrianRepository());
 final historyRepositoryProvider =
@@ -104,8 +105,8 @@ final vehiclesProvider = FutureProvider<List<Vehicle>>(
 final bookingsProvider = FutureProvider<List<Booking>>(
     (ref) => ref.watch(bookingRepositoryProvider).list());
 
-final servicesProvider = FutureProvider<List<Layanan>>(
-    (ref) => ref.watch(bookingRepositoryProvider).services());
+final bengkelProvider = FutureProvider<List<Bengkel>>(
+    (ref) => ref.watch(bookingRepositoryProvider).bengkel());
 
 final antrianProvider = FutureProvider<Antrian?>(
     (ref) => ref.watch(antrianRepositoryProvider).current());

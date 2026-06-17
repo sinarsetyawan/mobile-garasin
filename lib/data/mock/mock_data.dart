@@ -71,37 +71,6 @@ class MockData {
     '08:00', '09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00',
   ];
 
-  static List<Booking> bookings = [
-    Booking(
-      id: 'b1',
-      tenantNama: 'Garasin Motor Semarang',
-      vehicle: vehicles[0],
-      layanan: [layanan[0], layanan[1]],
-      tanggal: DateTime.now().add(const Duration(days: 1)),
-      jam: '09:00',
-      status: BookingStatus.dikonfirmasi,
-      nomorAntrian: 'A-007',
-    ),
-    Booking(
-      id: 'b2',
-      tenantNama: 'Garasin Motor Semarang',
-      vehicle: vehicles[1],
-      layanan: [layanan[1]],
-      tanggal: DateTime.now().add(const Duration(days: 3)),
-      jam: '13:00',
-      status: BookingStatus.menunggu,
-    ),
-    Booking(
-      id: 'b3',
-      tenantNama: 'Garasin Motor Semarang',
-      vehicle: vehicles[0],
-      layanan: [layanan[2]],
-      tanggal: DateTime.now().subtract(const Duration(days: 10)),
-      jam: '10:00',
-      status: BookingStatus.selesai,
-    ),
-  ];
-
   static final Antrian antrian = Antrian(
     id: 'a1',
     nomorAntrian: 'A-007',

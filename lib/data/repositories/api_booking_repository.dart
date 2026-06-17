@@ -1,0 +1,90 @@
+import 'package:dio/dio.dart';
+
+import '../models/models.dart';
+import 'repositories.dart';
+
+/// Thrown when the booking backend returns a non-success response so screens can
+/// surface the server message (e.g. quota full / double booking).
+class BookingException implements Exception {
+  final String message;
+  BookingException(this.message);
+
+  @override
+  String toString() => message;
+}
+
+/// Live implementation of [BookingRepository] backed by the mitra-bengkel
+/// `/api/booking/*` endpoints.
+class ApiBookingRepository implements BookingRepository {
+  final Dio _dio;
+
+  ApiBookingRepository(this._dio);
+
+  @override
+  Future<List<Booking>> list() async {
+    final res = await _dio.get('/api/booking/');
+    final body = _asMap(res.data);
+    if (res.statusCode != 200 || body['status'] != true) {
+      throw BookingException(_message(body, 'Gagal mengambil booking'));
+    }
+    final data = body['data'];
+    if (data is! List) return const [];
+    return data
+        .whereType<Map>()
+        .map((e) => Booking.fromJson(e.cast<String, dynamic>()))
+        .toList();
+  }
+
+  @override
+  Future<List<Bengkel>> bengkel() async {
+    final res = await _dio.get('/api/booking/bengkel');
+    final body = _asMap(res.data);
+    if (res.statusCode != 200 || body['status'] != true) {
+      throw BookingException(_message(body, 'Gagal mengambil bengkel'));
+    }
+    final data = body['data'];
+    if (data is! List) return const [];
+    return data
+        .whereType<Map>()
+        .map((e) => Bengkel.fromJson(e.cast<String, dynamic>()))
+        .toList();
+  }
+
+  @override
+  Future<Booking> create(String cabangId, DateTime tanggal) async {
+    final res = await _dio.post('/api/booking/', data: {
+      'cabangId': int.tryParse(cabangId) ?? cabangId,
+      'tanggalBooking': _dateOnly(tanggal),
+    });
+    final body = _asMap(res.data);
+    if ((res.statusCode != 200 && res.statusCode != 201) ||
+        body['status'] != true) {
+      throw BookingException(_message(body, 'Gagal membuat booking'));
+    }
+    return Booking.fromJson(_asMap(body['data']));
+  }
+
+  @override
+  Future<void> cancel(String id) async {
+    final res = await _dio.post('/api/booking/$id/cancel');
+    final body = _asMap(res.data);
+    if (res.statusCode != 200 || body['status'] != true) {
+      throw BookingException(_message(body, 'Gagal membatalkan booking'));
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+
+  String _dateOnly(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+
+  Map<String, dynamic> _asMap(dynamic v) =>
+      v is Map ? v.cast<String, dynamic>() : <String, dynamic>{};
+
+  String _message(Map<String, dynamic> body, String fallback) {
+    final m = body['message'];
+    return (m is String && m.isNotEmpty) ? m : fallback;
+  }
+}
