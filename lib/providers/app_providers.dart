@@ -1,14 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/network/api_client.dart';
 import '../data/models/models.dart';
+import '../data/repositories/api_auth_repository.dart';
 import '../data/repositories/repositories.dart';
 
 // ---------------------------------------------------------------------------
 // Repository providers — swap the Mock* impl for an Api* impl to go live.
 // ---------------------------------------------------------------------------
 
-final authRepositoryProvider =
-    Provider<AuthRepository>((ref) => MockAuthRepository());
+final authRepositoryProvider = Provider<AuthRepository>(
+  (ref) => ApiAuthRepository(
+    ref.watch(dioProvider),
+    ref.watch(tokenStoreProvider),
+  ),
+);
 final vehicleRepositoryProvider =
     Provider<VehicleRepository>((ref) => MockVehicleRepository());
 final bookingRepositoryProvider =

@@ -27,7 +27,8 @@ class LoginResult {
 
 abstract class AuthRepository {
   Future<LoginResult> login(String identifier, String password);
-  Future<Customer> register(String nama, String email, String noHp, String password);
+  Future<Customer> register(
+      String nama, String email, String noHp, String password, String kodeLangganan);
   Future<void> forgotPassword(String email);
   Future<List<Tenant>> myTenants();
   Future<void> logout();
@@ -45,8 +46,8 @@ class MockAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<Customer> register(
-      String nama, String email, String noHp, String password) async {
+  Future<Customer> register(String nama, String email, String noHp,
+      String password, String kodeLangganan) async {
     await Future.delayed(_delay);
     return Customer(id: 'new', nama: nama, email: email, noHp: noHp);
   }

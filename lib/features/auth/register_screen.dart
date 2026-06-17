@@ -15,6 +15,7 @@ class RegisterScreen extends ConsumerStatefulWidget {
 
 class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _kodeLangganan = TextEditingController();
   final _nama = TextEditingController();
   final _email = TextEditingController();
   final _noHp = TextEditingController();
@@ -24,6 +25,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   @override
   void dispose() {
+    _kodeLangganan.dispose();
     _nama.dispose();
     _email.dispose();
     _noHp.dispose();
@@ -34,14 +36,27 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
-    await ref.read(authRepositoryProvider).register(
-        _nama.text.trim(), _email.text.trim(), _noHp.text.trim(), _pw.text);
-    if (!mounted) return;
-    setState(() => _loading = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Registrasi berhasil. Silakan login.')),
-    );
-    context.pop();
+    try {
+      await ref.read(authRepositoryProvider).register(
+            _nama.text.trim(),
+            _email.text.trim(),
+            _noHp.text.trim(),
+            _pw.text,
+            _kodeLangganan.text.trim(),
+          );
+      if (!mounted) return;
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Registrasi berhasil. Silakan login.')),
+      );
+      context.pop();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    }
   }
 
   @override
@@ -50,7 +65,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       appBar: AppBar(title: const Text('Daftar Akun Baru')),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 40),
           child: Form(
             key: _formKey,
             child: Column(
@@ -67,10 +82,27 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   style: TextStyle(color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 24),
+                _field(_kodeLangganan, 'Kode Tenant',
+                    Icons.confirmation_number_outlined),
+                const SizedBox(height: 16),
                 _field(_nama, 'Nama Lengkap', Icons.person_outline),
                 const SizedBox(height: 16),
-                _field(_email, 'Email', Icons.email_outlined,
-                    keyboard: TextInputType.emailAddress),
+                TextFormField(
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'Email',
+                    prefixIcon: Icon(Icons.email_outlined),
+                  ),
+                  validator: (v) {
+                    if (v == null || v.isEmpty) return 'Wajib diisi';
+                    final valid = RegExp(
+                            r'^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$')
+                        .hasMatch(v);
+                    if (!valid) return 'Format email tidak valid';
+                    return null;
+                  },
+                ),
                 const SizedBox(height: 16),
                 _field(_noHp, 'No HP', Icons.phone_outlined,
                     keyboard: TextInputType.phone),
