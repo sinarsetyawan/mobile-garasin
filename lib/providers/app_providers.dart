@@ -111,11 +111,118 @@ final sessionProvider =
 final vehiclesProvider = FutureProvider<List<Vehicle>>(
     (ref) => ref.watch(vehicleRepositoryProvider).list());
 
-final bookingsProvider = FutureProvider<List<Booking>>((ref) {
-  // Re-fetch whenever the active tenant changes so the list is never stale.
-  ref.watch(sessionProvider.select((s) => s.activeTenant?.id));
-  return ref.watch(bookingRepositoryProvider).list();
-});
+/// The two booking tabs, each backed by its own server-paginated list.
+enum BookingGroup { aktif, riwayat }
+
+extension on BookingGroup {
+  String get apiStatus => this == BookingGroup.riwayat ? 'history' : 'active';
+}
+
+/// Paginated state for one booking tab.
+class BookingListState {
+  final List<Booking> items;
+  final int page;
+  final bool hasMore;
+  final bool loadingMore;
+
+  const BookingListState({
+    this.items = const [],
+    this.page = 0,
+    this.hasMore = true,
+    this.loadingMore = false,
+  });
+
+  BookingListState copyWith({
+    List<Booking>? items,
+    int? page,
+    bool? hasMore,
+    bool? loadingMore,
+  }) =>
+      BookingListState(
+        items: items ?? this.items,
+        page: page ?? this.page,
+        hasMore: hasMore ?? this.hasMore,
+        loadingMore: loadingMore ?? this.loadingMore,
+      );
+}
+
+/// Loads bookings for one [BookingGroup] a 10-item page at a time.
+/// The [AsyncValue] surfaces the first page (loading/error/empty); [loadMore]
+/// appends subsequent pages and [refresh] reloads from page 1. Concrete
+/// subclasses fix the [group] (Riverpod 3 manual notifiers can't read a family
+/// argument without code-gen, so we use one subclass per tab).
+abstract class BookingListNotifier extends AsyncNotifier<BookingListState> {
+  static const _limit = 10;
+
+  BookingGroup get group;
+
+  @override
+  Future<BookingListState> build() async {
+    // Re-fetch whenever the active tenant changes so the list is never stale.
+    ref.listen(
+      sessionProvider.select((s) => s.activeTenant?.id),
+      (_, _) => ref.invalidateSelf(),
+    );
+    final page = await ref
+        .read(bookingRepositoryProvider)
+        .list(status: group.apiStatus, page: 1, limit: _limit);
+    return BookingListState(
+      items: page.items,
+      page: page.page,
+      hasMore: page.hasMore,
+    );
+  }
+
+  /// Reloads from the first page.
+  Future<void> refresh() async {
+    ref.invalidateSelf();
+    await future;
+  }
+
+  /// Appends the next page if there is one and a load isn't already running.
+  Future<void> loadMore() async {
+    final current = state.value;
+    if (current == null || !current.hasMore || current.loadingMore) return;
+    state = AsyncData(current.copyWith(loadingMore: true));
+    try {
+      final next = await ref.read(bookingRepositoryProvider).list(
+            status: group.apiStatus,
+            page: current.page + 1,
+            limit: _limit,
+          );
+      state = AsyncData(current.copyWith(
+        items: [...current.items, ...next.items],
+        page: next.page,
+        hasMore: next.hasMore,
+        loadingMore: false,
+      ));
+    } catch (_) {
+      state = AsyncData(current.copyWith(loadingMore: false));
+    }
+  }
+}
+
+class _AktifBookingNotifier extends BookingListNotifier {
+  @override
+  BookingGroup get group => BookingGroup.aktif;
+}
+
+class _RiwayatBookingNotifier extends BookingListNotifier {
+  @override
+  BookingGroup get group => BookingGroup.riwayat;
+}
+
+final _aktifBookingProvider =
+    AsyncNotifierProvider<BookingListNotifier, BookingListState>(
+        _AktifBookingNotifier.new);
+final _riwayatBookingProvider =
+    AsyncNotifierProvider<BookingListNotifier, BookingListState>(
+        _RiwayatBookingNotifier.new);
+
+/// Resolves the paginated provider for a given booking tab.
+AsyncNotifierProvider<BookingListNotifier, BookingListState> bookingListProvider(
+        BookingGroup group) =>
+    group == BookingGroup.aktif ? _aktifBookingProvider : _riwayatBookingProvider;
 
 final bengkelProvider = FutureProvider<List<Bengkel>>((ref) {
   // Cabang are scoped to the active tenant; refetch on tenant switch.

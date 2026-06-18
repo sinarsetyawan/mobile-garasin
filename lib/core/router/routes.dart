@@ -17,7 +17,6 @@ class Routes {
 
   // Sub-routes
   static const bookingCreate = '/booking/create';
-  static const bookingDetail = '/booking/detail';
   static const chatDetail = '/chat/detail';
   static const notifications = '/notifications';
   static const reminder = '/reminder';

@@ -101,8 +101,13 @@ class MockVehicleRepository implements VehicleRepository {
 // ---------------------------------------------------------------------------
 
 abstract class BookingRepository {
-  /// All bookings for the logged-in customer.
-  Future<List<Booking>> list();
+  /// One page of bookings for the logged-in customer, filtered by status group
+  /// ([status] is `active` or `history`).
+  Future<BookingPage> list({
+    required String status,
+    int page,
+    int limit,
+  });
 
   /// Bengkel (cabang) the customer can book at.
   Future<List<Bengkel>> bengkel();

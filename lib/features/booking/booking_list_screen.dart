@@ -12,19 +12,11 @@ import '../../core/widgets/status_chip.dart';
 import '../../data/models/models.dart';
 import '../../providers/app_providers.dart';
 
-/// Statuses considered active (upcoming) vs riwayat (finished/cancelled).
-const _activeStatuses = {
-  BookingStatus.menunggu,
-  BookingStatus.dikonfirmasi,
-  BookingStatus.diproses,
-};
-
-class BookingListScreen extends ConsumerWidget {
+class BookingListScreen extends StatelessWidget {
   const BookingListScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final bookings = ref.watch(bookingsProvider);
+  Widget build(BuildContext context) {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
@@ -45,64 +37,106 @@ class BookingListScreen extends ConsumerWidget {
           label: const Text('Booking Baru',
               style: TextStyle(color: Colors.white)),
         ),
-        body: bookings.when(
-          loading: () => const SkeletonList(),
-          error: (e, _) => Center(child: Text('$e')),
-          data: (list) {
-            final aktif =
-                list.where((b) => _activeStatuses.contains(b.status)).toList();
-            final riwayat =
-                list.where((b) => !_activeStatuses.contains(b.status)).toList();
-            return TabBarView(
-              children: [
-                _BookingTab(
-                  bookings: aktif,
-                  emptyTitle: 'Belum Ada Booking Aktif',
-                  emptyMessage: 'Buat booking servis pertama Anda sekarang.',
-                ),
-                _BookingTab(
-                  bookings: riwayat,
-                  emptyTitle: 'Belum Ada Riwayat',
-                  emptyMessage:
-                      'Booking yang sudah selesai atau dibatalkan akan tampil di sini.',
-                ),
-              ],
-            );
-          },
+        body: const TabBarView(
+          children: [
+            _BookingTab(
+              group: BookingGroup.aktif,
+              emptyTitle: 'Belum Ada Booking Aktif',
+              emptyMessage: 'Buat booking servis pertama Anda sekarang.',
+            ),
+            _BookingTab(
+              group: BookingGroup.riwayat,
+              emptyTitle: 'Belum Ada Riwayat',
+              emptyMessage:
+                  'Booking yang sudah selesai atau dibatalkan akan tampil di sini.',
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _BookingTab extends ConsumerWidget {
+class _BookingTab extends ConsumerStatefulWidget {
   const _BookingTab({
-    required this.bookings,
+    required this.group,
     required this.emptyTitle,
     required this.emptyMessage,
   });
 
-  final List<Booking> bookings;
+  final BookingGroup group;
   final String emptyTitle;
   final String emptyMessage;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (bookings.isEmpty) {
-      return EmptyState(
-        title: emptyTitle,
-        message: emptyMessage,
-        icon: Icons.event_busy,
-      );
+  ConsumerState<_BookingTab> createState() => _BookingTabState();
+}
+
+class _BookingTabState extends ConsumerState<_BookingTab>
+    with AutomaticKeepAliveClientMixin {
+  final _scrollController = ScrollController();
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 300) {
+      ref.read(bookingListProvider(widget.group).notifier).loadMore();
     }
-    return RefreshIndicator(
-      onRefresh: () async => ref.invalidate(bookingsProvider),
-      child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-        itemCount: bookings.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 14),
-        itemBuilder: (_, i) => _BookingCard(booking: bookings[i]),
-      ),
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final state = ref.watch(bookingListProvider(widget.group));
+    return state.when(
+      loading: () => const SkeletonList(),
+      error: (e, _) => Center(child: Text('$e')),
+      data: (data) {
+        if (data.items.isEmpty) {
+          return EmptyState(
+            title: widget.emptyTitle,
+            message: widget.emptyMessage,
+            icon: Icons.event_busy,
+          );
+        }
+        return RefreshIndicator(
+          onRefresh: () =>
+              ref.read(bookingListProvider(widget.group).notifier).refresh(),
+          child: ListView.separated(
+            controller: _scrollController,
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+            itemCount: data.items.length + (data.hasMore ? 1 : 0),
+            separatorBuilder: (_, _) => const SizedBox(height: 14),
+            itemBuilder: (_, i) {
+              if (i >= data.items.length) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Center(
+                      child: SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2))),
+                );
+              }
+              return _BookingCard(booking: data.items[i]);
+            },
+          ),
+        );
+      },
     );
   }
 }
@@ -116,7 +150,6 @@ class _BookingCard extends ConsumerWidget {
     final canCancel = booking.status == BookingStatus.menunggu ||
         booking.status == BookingStatus.dikonfirmasi;
     return GlassCard(
-      onTap: () => context.push(Routes.bookingDetail, extra: booking),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -150,7 +183,12 @@ class _BookingCard extends ConsumerWidget {
                     color: AppColors.textSecondary, fontSize: 12.5)),
           ],
           const Divider(height: 22),
-          _row(Icons.schedule, Formatters.date(booking.tanggal)),
+          if (booking.kodeCabang != null) ...[
+            _row(Icons.store_mall_directory_outlined,
+                'Kode Cabang: ${booking.kodeCabang}'),
+            const SizedBox(height: 8),
+          ],
+          _row(Icons.schedule, 'Booking: ${Formatters.date(booking.tanggal)}'),
           const SizedBox(height: 8),
           _row(Icons.tune, 'Channel: ${booking.channelLabel}'),
           if (booking.createdAt != null) ...[
@@ -163,29 +201,25 @@ class _BookingCard extends ConsumerWidget {
             _row(Icons.confirmation_num_outlined,
                 'No. Antrian ${booking.nomorAntrian}'),
           ],
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text('Lihat detail',
-                  style: TextStyle(
-                      color: AppColors.primary,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600)),
-              if (canCancel)
-                TextButton(
-                  onPressed: () async {
-                    await ref
-                        .read(bookingRepositoryProvider)
-                        .cancel(booking.id);
-                    ref.invalidate(bookingsProvider);
-                  },
-                  style: TextButton.styleFrom(
-                      foregroundColor: AppColors.danger),
-                  child: const Text('Batalkan'),
-                ),
-            ],
-          ),
+          if (canCancel) ...[
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () async {
+                  await ref.read(bookingRepositoryProvider).cancel(booking.id);
+                  // Cancelled booking leaves the Aktif tab and joins Riwayat.
+                  ref.read(bookingListProvider(BookingGroup.aktif).notifier)
+                      .refresh();
+                  ref.read(bookingListProvider(BookingGroup.riwayat).notifier)
+                      .refresh();
+                },
+                style:
+                    TextButton.styleFrom(foregroundColor: AppColors.danger),
+                child: const Text('Batalkan'),
+              ),
+            ),
+          ],
         ],
       ),
     );

@@ -21,18 +21,33 @@ class ApiBookingRepository implements BookingRepository {
   ApiBookingRepository(this._dio);
 
   @override
-  Future<List<Booking>> list() async {
-    final res = await _dio.get('/api/booking/');
+  Future<BookingPage> list({
+    required String status,
+    int page = 1,
+    int limit = 10,
+  }) async {
+    final res = await _dio.get('/api/booking/', queryParameters: {
+      'status': status,
+      'page': page,
+      'limit': limit,
+    });
     final body = _asMap(res.data);
     if (res.statusCode != 200 || body['status'] != true) {
       throw BookingException(_message(body, 'Gagal mengambil booking'));
     }
-    final data = body['data'];
-    if (data is! List) return const [];
-    return data
-        .whereType<Map>()
-        .map((e) => Booking.fromJson(e.cast<String, dynamic>()))
-        .toList();
+    final data = _asMap(body['data']);
+    final items = data['items'];
+    final list = items is List
+        ? items
+            .whereType<Map>()
+            .map((e) => Booking.fromJson(e.cast<String, dynamic>()))
+            .toList()
+        : <Booking>[];
+    return BookingPage(
+      items: list,
+      page: (data['page'] as num?)?.toInt() ?? page,
+      hasMore: data['hasMore'] == true,
+    );
   }
 
   @override

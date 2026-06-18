@@ -145,6 +145,7 @@ class Bengkel {
 class Booking {
   final String id;
   final String bengkelNama;
+  final String? kodeCabang;
   final String? bengkelAlamat;
   final String? namaPerusahaan;
   final DateTime tanggal;
@@ -156,6 +157,7 @@ class Booking {
   const Booking({
     required this.id,
     required this.bengkelNama,
+    this.kodeCabang,
     this.bengkelAlamat,
     this.namaPerusahaan,
     required this.tanggal,
@@ -176,6 +178,9 @@ class Booking {
   factory Booking.fromJson(Map<String, dynamic> json) => Booking(
         id: '${json['id'] ?? ''}',
         bengkelNama: (json['namaCabang'] ?? '') as String,
+        kodeCabang: (json['kodeCabang'] as String?)?.isEmpty ?? true
+            ? null
+            : json['kodeCabang'] as String,
         bengkelAlamat: (json['alamatCabang'] as String?)?.isEmpty ?? true
             ? null
             : json['alamatCabang'] as String,
@@ -194,6 +199,19 @@ class Booking {
             ? null
             : json['nomorAntrian'] as String,
       );
+}
+
+/// One page of bookings returned by the paginated `/api/booking` endpoint.
+class BookingPage {
+  final List<Booking> items;
+  final int page;
+  final bool hasMore;
+
+  const BookingPage({
+    required this.items,
+    required this.page,
+    required this.hasMore,
+  });
 }
 
 /// Live queue progress stages.

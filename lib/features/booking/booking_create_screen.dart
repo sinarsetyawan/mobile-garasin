@@ -58,7 +58,8 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
       await ref
           .read(bookingRepositoryProvider)
           .create(_bengkel!.id, _tanggal!);
-      ref.invalidate(bookingsProvider);
+      // New bookings are always BOOKED → they belong to the Aktif tab.
+      ref.read(bookingListProvider(BookingGroup.aktif).notifier).refresh();
       if (!mounted) return;
       setState(() => _submitting = false);
       _showSuccess();

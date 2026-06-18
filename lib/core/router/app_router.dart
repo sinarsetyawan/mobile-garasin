@@ -7,7 +7,6 @@ import '../../features/auth/forgot_password_screen.dart';
 import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
 import '../../features/booking/booking_create_screen.dart';
-import '../../features/booking/booking_detail_screen.dart';
 import '../../features/booking/booking_list_screen.dart';
 import '../../features/chat/chat_detail_screen.dart';
 import '../../features/chat/chat_list_screen.dart';
@@ -52,11 +51,6 @@ final appRouter = GoRouter(
     GoRoute(
       path: Routes.bookingCreate,
       builder: (_, _) => const BookingCreateScreen(),
-    ),
-    GoRoute(
-      path: Routes.bookingDetail,
-      builder: (_, state) =>
-          BookingDetailScreen(booking: state.extra as Booking),
     ),
     GoRoute(
       path: Routes.notifications,
