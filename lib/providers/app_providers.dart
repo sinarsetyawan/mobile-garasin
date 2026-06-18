@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/auth/biometric_service.dart';
 import '../core/network/api_client.dart';
 import '../data/models/models.dart';
 import '../data/repositories/api_antrian_repository.dart';
@@ -34,6 +35,10 @@ final promoRepositoryProvider =
 final chatRepositoryProvider =
     Provider<ChatRepository>((ref) => MockChatRepository());
 
+/// Biometric (fingerprint / Face ID) auth + encrypted credential storage.
+final biometricServiceProvider =
+    Provider<BiometricService>((ref) => BiometricService());
+
 // ---------------------------------------------------------------------------
 // Session state
 // ---------------------------------------------------------------------------
@@ -67,6 +72,7 @@ class SessionNotifier extends Notifier<SessionState> {
   SessionState build() => const SessionState();
 
   AuthRepository get _authRepo => ref.read(authRepositoryProvider);
+  BiometricService get _biometric => ref.read(biometricServiceProvider);
 
   Future<LoginResult> login(String identifier, String password) async {
     final result = await _authRepo.login(identifier, password);
@@ -86,6 +92,7 @@ class SessionNotifier extends Notifier<SessionState> {
 
   Future<void> logout() async {
     await _authRepo.logout();
+    await _biometric.clearCredentials();
     state = const SessionState();
   }
 

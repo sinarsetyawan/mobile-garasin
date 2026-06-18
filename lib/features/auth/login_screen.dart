@@ -21,12 +21,36 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _pwCtrl = TextEditingController();
   bool _obscure = true;
   bool _loading = false;
+  bool _bioAvailable = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkBiometric();
+  }
+
+  Future<void> _checkBiometric() async {
+    // Show the icon only when the device supports biometrics AND the user has
+    // enabled biometric login via the Settings toggle.
+    final available =
+        await ref.read(biometricServiceProvider).canUseBiometricLogin();
+    if (!mounted) return;
+    setState(() => _bioAvailable = available);
+  }
 
   @override
   void dispose() {
     _idCtrl.dispose();
     _pwCtrl.dispose();
     super.dispose();
+  }
+
+  void _goAfterLogin(bool requiresTenantSelection) {
+    if (requiresTenantSelection) {
+      context.go(Routes.tenantSelection);
+    } else {
+      context.go(Routes.home);
+    }
   }
 
   Future<void> _login() async {
@@ -38,16 +62,53 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           .login(_idCtrl.text.trim(), _pwCtrl.text);
       if (!mounted) return;
       setState(() => _loading = false);
-      if (result.requiresTenantSelection) {
-        context.go(Routes.tenantSelection);
-      } else {
-        context.go(Routes.home);
-      }
+      _goAfterLogin(result.requiresTenantSelection);
     } catch (e) {
       if (!mounted) return;
       setState(() => _loading = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString())),
+      );
+    }
+  }
+
+  Future<void> _loginWithBiometric() async {
+    final biometric = ref.read(biometricServiceProvider);
+    // Need a previous successful password login to have stored credentials.
+    final creds = await biometric.readCredentials();
+    if (!mounted) return;
+    if (creds == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+              'Login dengan password dulu untuk mengaktifkan sidik jari / Face ID.'),
+        ),
+      );
+      return;
+    }
+    final ok = await biometric.authenticate();
+    if (!mounted) return;
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Autentikasi sidik jari dibatalkan')),
+      );
+      return;
+    }
+    setState(() => _loading = true);
+    try {
+      final result = await ref
+          .read(sessionProvider.notifier)
+          .login(creds.id, creds.password);
+      if (!mounted) return;
+      setState(() => _loading = false);
+      _goAfterLogin(result.requiresTenantSelection);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Login biometrik gagal. Silakan masuk dengan password.'),
+        ),
       );
     }
   }
@@ -202,10 +263,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                           ),
                           const SizedBox(height: 4),
-                          GradientButton(
-                            label: 'Masuk',
-                            loading: _loading,
-                            onPressed: _login,
+                          Row(
+                            children: [
+                              Expanded(
+                                child: GradientButton(
+                                  label: 'Masuk',
+                                  loading: _loading,
+                                  onPressed: _login,
+                                ),
+                              ),
+                              if (_bioAvailable) ...[
+                                const SizedBox(width: 12),
+                                _biometricIcon(),
+                              ],
+                            ],
                           ),
                           const SizedBox(height: 20),
                           _divider(),
@@ -248,6 +319,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ),
     );
   }
+
+  Widget _biometricIcon() => Tooltip(
+        message: 'Masuk dengan Sidik Jari / Face ID',
+        child: InkWell(
+          onTap: _loading ? null : _loginWithBiometric,
+          customBorder: const CircleBorder(),
+          child: Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.primary.withValues(alpha: 0.08),
+              border: Border.all(color: AppColors.primary, width: 1.5),
+            ),
+            child: const Icon(
+              Icons.fingerprint,
+              size: 30,
+              color: AppColors.primary,
+            ),
+          ),
+        ),
+      );
 
   Widget _glowCircle(double size, Color color) => Container(
         width: size,
