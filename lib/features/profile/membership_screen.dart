@@ -30,11 +30,18 @@ class MembershipScreen extends ConsumerWidget {
           return _MembershipCard(
             tenant: t,
             isActive: isActive,
-            onActivate: () {
-              ref.read(sessionProvider.notifier).selectTenant(t);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Bengkel aktif: ${t.nama}')),
-              );
+            onActivate: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              try {
+                await ref.read(sessionProvider.notifier).selectTenant(t);
+                messenger.showSnackBar(
+                  SnackBar(content: Text('Bengkel aktif: ${t.nama}')),
+                );
+              } catch (e) {
+                messenger.showSnackBar(
+                  SnackBar(content: Text('Gagal mengganti bengkel: $e')),
+                );
+              }
             },
           );
         },

@@ -39,6 +39,7 @@ class Tenant {
   final String? cabang;
   final String? logoUrl;
   final String? telepon;
+  final String? statusPlatform; // ACTIVE / TRIAL / dsb. dari perusahaan
   final DateTime joinedAt;
   final bool active; // membership active
 
@@ -49,6 +50,7 @@ class Tenant {
     this.cabang,
     this.logoUrl,
     this.telepon,
+    this.statusPlatform,
     required this.joinedAt,
     this.active = true,
   });
@@ -187,7 +189,6 @@ class Antrian {
   final String id;
   final String nomorAntrian;
   final String tenantNama;
-  final Vehicle vehicle;
   final AntrianStage stage;
   final int posisi; // antrian di depan
   final int estimasiMenit;
@@ -196,7 +197,6 @@ class Antrian {
     required this.id,
     required this.nomorAntrian,
     required this.tenantNama,
-    required this.vehicle,
     required this.stage,
     required this.posisi,
     required this.estimasiMenit,

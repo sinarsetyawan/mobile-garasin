@@ -75,7 +75,6 @@ class MockData {
     id: 'a1',
     nomorAntrian: 'A-007',
     tenantNama: 'Garasin Motor Semarang',
-    vehicle: vehicles[0],
     stage: AntrianStage.pengerjaan,
     posisi: 2,
     estimasiMenit: 35,

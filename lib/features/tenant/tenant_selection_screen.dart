@@ -22,8 +22,18 @@ class TenantSelectionScreen extends ConsumerWidget {
     final tenants = session.tenants;
     final active = session.activeTenant;
 
-    void choose(Tenant t) {
-      ref.read(sessionProvider.notifier).selectTenant(t);
+    Future<void> choose(Tenant t) async {
+      try {
+        await ref.read(sessionProvider.notifier).selectTenant(t);
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Gagal mengganti bengkel: $e')),
+          );
+        }
+        return;
+      }
+      if (!context.mounted) return;
       if (asSwitcher) {
         context.pop();
       } else {
@@ -82,12 +92,7 @@ class TenantSelectionScreen extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
                 child: TextButton(
-                  onPressed: () {
-                    ref
-                        .read(sessionProvider.notifier)
-                        .selectTenant(tenants.first);
-                    context.go(Routes.home);
-                  },
+                  onPressed: tenants.isEmpty ? null : () => choose(tenants.first),
                   child: const Text('Ganti Bengkel Nanti'),
                 ),
               ),

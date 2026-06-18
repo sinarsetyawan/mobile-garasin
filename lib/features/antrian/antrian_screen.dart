@@ -84,7 +84,7 @@ class _TicketCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Text('${antrian.tenantNama} • ${antrian.vehicle.platNomor}',
+          Text(antrian.tenantNama,
               style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.9), fontSize: 13)),
           const SizedBox(height: 18),

@@ -31,6 +31,11 @@ abstract class AuthRepository {
       String nama, String email, String noHp, String password, String kodeLangganan);
   Future<void> forgotPassword(String email);
   Future<List<Tenant>> myTenants();
+
+  /// Pilih / ganti perusahaan aktif. Menerbitkan ulang token dengan
+  /// `perusahaan_id` terpilih dan mengembalikan tenant aktif yang baru.
+  Future<Tenant> selectTenant(String perusahaanId);
+
   Future<void> logout();
 }
 
@@ -60,6 +65,15 @@ class MockAuthRepository implements AuthRepository {
   Future<List<Tenant>> myTenants() async {
     await Future.delayed(_delay);
     return MockData.tenants;
+  }
+
+  @override
+  Future<Tenant> selectTenant(String perusahaanId) async {
+    await Future.delayed(const Duration(milliseconds: 300));
+    return MockData.tenants.firstWhere(
+      (t) => t.id == perusahaanId,
+      orElse: () => MockData.tenants.first,
+    );
   }
 
   @override

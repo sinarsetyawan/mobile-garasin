@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/network/api_client.dart';
 import '../data/models/models.dart';
+import '../data/repositories/api_antrian_repository.dart';
 import '../data/repositories/api_auth_repository.dart';
 import '../data/repositories/api_booking_repository.dart';
 import '../data/repositories/repositories.dart';
@@ -21,7 +22,7 @@ final vehicleRepositoryProvider =
 final bookingRepositoryProvider =
     Provider<BookingRepository>((ref) => ApiBookingRepository(ref.watch(dioProvider)));
 final antrianRepositoryProvider =
-    Provider<AntrianRepository>((ref) => MockAntrianRepository());
+    Provider<AntrianRepository>((ref) => ApiAntrianRepository(ref.watch(dioProvider)));
 final historyRepositoryProvider =
     Provider<HistoryRepository>((ref) => MockHistoryRepository());
 final reminderRepositoryProvider =
@@ -78,8 +79,9 @@ class SessionNotifier extends Notifier<SessionState> {
     return result;
   }
 
-  void selectTenant(Tenant tenant) {
-    state = state.copyWith(activeTenant: tenant);
+  Future<void> selectTenant(Tenant tenant) async {
+    final active = await _authRepo.selectTenant(tenant.id);
+    state = state.copyWith(activeTenant: active);
   }
 
   Future<void> logout() async {

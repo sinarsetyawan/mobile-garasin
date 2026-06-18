@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Swap per run target:
 ///   - Android emulator   -> http://10.0.2.2:8082
 ///   - physical device    -> http://LAN-IP:8082
-const String apiBaseUrl = 'http://localhost:8082';
+const String apiBaseUrl = 'http://localhost:8083';
 
 /// In-memory holder for the JWT tokens. Not persisted across app restarts
 /// (matches the current non-persistent session behaviour).
@@ -19,7 +19,7 @@ class TokenStore {
     accessToken = access;
     refreshToken = refresh;
   }
-
+  
   void clear() {
     accessToken = null;
     refreshToken = null;

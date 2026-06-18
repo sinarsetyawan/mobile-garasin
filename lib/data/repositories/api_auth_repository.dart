@@ -42,11 +42,11 @@ class ApiAuthRepository implements AuthRepository {
 
     final user = _asMap(data['data']);
     final customer = _customerFromUser(user);
-    final tenants = <Tenant>[_tenantFromUser(user)];
+    final tenants = _tenantsFromUser(user);
 
     return LoginResult(
       customer: customer,
-      requiresTenantSelection: false,
+      requiresTenantSelection: data['requires_tenant_selection'] == true,
       tenantOptions: tenants,
     );
   }
@@ -76,8 +76,35 @@ class ApiAuthRepository implements AuthRepository {
 
   @override
   Future<List<Tenant>> myTenants() async {
-    // Backend ties a customer to one perusahaan; nothing extra to fetch here.
+    // Daftar perusahaan didapat dari payload login (data.memberships).
     return const [];
+  }
+
+  @override
+  Future<Tenant> selectTenant(String perusahaanId) async {
+    final res = await _dio.post('/api/auth/select-perusahaan', data: {
+      'perusahaanId': int.tryParse(perusahaanId) ?? perusahaanId,
+    });
+    final body = _asMap(res.data);
+    if (res.statusCode != 200 || body['status'] != true) {
+      throw AuthException(_message(body, 'Gagal mengganti perusahaan'));
+    }
+
+    final data = _asMap(body['data']);
+    _tokenStore.setTokens(
+      access: data['access_token'] as String?,
+      refresh: data['refresh_token'] as String?,
+    );
+
+    final user = _asMap(data['data']);
+    final nama = (user['namaPerusahaan'] as String?);
+    return Tenant(
+      id: perusahaanId,
+      nama: (nama == null || nama.isEmpty) ? 'GARASIN' : nama,
+      alamat: '',
+      statusPlatform: user['statusPlatform'] as String?,
+      joinedAt: DateTime.now(),
+    );
   }
 
   @override
@@ -107,12 +134,33 @@ class ApiAuthRepository implements AuthRepository {
     );
   }
 
-  Tenant _tenantFromUser(Map<String, dynamic> user) {
+  /// Daftar tenant dari `user.memberships`. Bila kosong (mis. payload lama),
+  /// fallback ke satu tenant dari `namaPerusahaan`.
+  List<Tenant> _tenantsFromUser(Map<String, dynamic> user) {
+    final raw = user['memberships'];
+    if (raw is List && raw.isNotEmpty) {
+      return raw.map((m) => _tenantFromMembership(_asMap(m))).toList();
+    }
     final nama = (user['namaPerusahaan'] as String?);
+    if (nama == null || nama.isEmpty) return const [];
+    return [
+      Tenant(
+        id: '${user['id'] ?? 'tenant'}',
+        nama: nama,
+        alamat: (user['alamat'] ?? '') as String,
+        statusPlatform: user['statusPlatform'] as String?,
+        joinedAt: DateTime.now(),
+      ),
+    ];
+  }
+
+  Tenant _tenantFromMembership(Map<String, dynamic> m) {
+    final nama = (m['namaPerusahaan'] as String?);
     return Tenant(
-      id: '${user['id'] ?? 'tenant'}',
+      id: '${m['perusahaanId'] ?? ''}',
       nama: (nama == null || nama.isEmpty) ? 'GARASIN' : nama,
-      alamat: (user['alamat'] ?? '') as String,
+      alamat: '',
+      statusPlatform: m['statusPlatform'] as String?,
       joinedAt: DateTime.now(),
     );
   }
