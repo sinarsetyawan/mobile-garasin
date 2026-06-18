@@ -3,10 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Base URL of the mitra-bengkel backend.
 ///
-/// iOS simulator shares the host network, so `localhost` works directly.
-/// Swap per run target:
-///   - Android emulator   -> http://10.0.2.2:8082
-///   - physical device    -> http://LAN-IP:8082
+/// Swap per run target (backend listens on :8083):
+///   - iOS simulator      -> http://localhost:8083
+///   - Android emulator   -> http://10.0.2.2:8083
+///   - physical device    -> `http://<Mac-LAN-IP>:8083`  (HP & Mac harus 1 Wi-Fi)
+///
+/// NOTE: a physical phone on cellular (4G/5G) cannot reach this private LAN IP.
+/// Connect the phone to the same Wi-Fi as the Mac. Update the IP when the Mac's
+/// network changes (run `ipconfig getifaddr en0`).
 const String apiBaseUrl = 'http://localhost:8083';
 
 /// In-memory holder for the JWT tokens. Not persisted across app restarts

@@ -118,12 +118,14 @@ BookingStatus bookingStatusFromApi(String? raw) => switch (raw) {
 /// A bengkel (cabang) the customer can book at.
 class Bengkel {
   final String id;
+  final String kodeCabang;
   final String namaCabang;
   final String alamat;
   final String? telepon;
 
   const Bengkel({
     required this.id,
+    required this.kodeCabang,
     required this.namaCabang,
     required this.alamat,
     this.telepon,
@@ -131,6 +133,7 @@ class Bengkel {
 
   factory Bengkel.fromJson(Map<String, dynamic> json) => Bengkel(
         id: '${json['id'] ?? ''}',
+        kodeCabang: (json['kodeCabang'] ?? '') as String,
         namaCabang: (json['namaCabang'] ?? '') as String,
         alamat: (json['alamat'] ?? '') as String,
         telepon: (json['telepon'] as String?)?.isEmpty ?? true

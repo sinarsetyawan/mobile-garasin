@@ -111,14 +111,22 @@ final sessionProvider =
 final vehiclesProvider = FutureProvider<List<Vehicle>>(
     (ref) => ref.watch(vehicleRepositoryProvider).list());
 
-final bookingsProvider = FutureProvider<List<Booking>>(
-    (ref) => ref.watch(bookingRepositoryProvider).list());
+final bookingsProvider = FutureProvider<List<Booking>>((ref) {
+  // Re-fetch whenever the active tenant changes so the list is never stale.
+  ref.watch(sessionProvider.select((s) => s.activeTenant?.id));
+  return ref.watch(bookingRepositoryProvider).list();
+});
 
-final bengkelProvider = FutureProvider<List<Bengkel>>(
-    (ref) => ref.watch(bookingRepositoryProvider).bengkel());
+final bengkelProvider = FutureProvider<List<Bengkel>>((ref) {
+  // Cabang are scoped to the active tenant; refetch on tenant switch.
+  ref.watch(sessionProvider.select((s) => s.activeTenant?.id));
+  return ref.watch(bookingRepositoryProvider).bengkel();
+});
 
-final antrianProvider = FutureProvider<Antrian?>(
-    (ref) => ref.watch(antrianRepositoryProvider).current());
+final antrianProvider = FutureProvider<Antrian?>((ref) {
+  ref.watch(sessionProvider.select((s) => s.activeTenant?.id));
+  return ref.watch(antrianRepositoryProvider).current();
+});
 
 final serviceHistoryProvider = FutureProvider<List<ServiceHistory>>(
     (ref) => ref.watch(historyRepositoryProvider).services());

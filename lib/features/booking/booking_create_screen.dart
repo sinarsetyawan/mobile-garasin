@@ -177,6 +177,10 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
                   leading: Icons.store_mall_directory,
                   title: b.namaCabang,
                   subtitle: b.alamat.isEmpty ? '-' : b.alamat,
+                  info: [
+                    if (b.kodeCabang.isNotEmpty) 'Kode: ${b.kodeCabang}',
+                    if (b.telepon != null) 'Telp: ${b.telepon}',
+                  ].join('  •  '),
                 ),
               ),
           ],
@@ -281,6 +285,7 @@ class _SelectCard extends StatelessWidget {
     required this.leading,
     required this.title,
     required this.subtitle,
+    this.info,
   });
 
   final bool selected;
@@ -288,6 +293,7 @@ class _SelectCard extends StatelessWidget {
   final IconData leading;
   final String title;
   final String subtitle;
+  final String? info;
 
   @override
   Widget build(BuildContext context) {
@@ -312,12 +318,24 @@ class _SelectCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                         fontWeight: FontWeight.w600, fontSize: 14.5)),
                 const SizedBox(height: 3),
                 Text(subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                         color: AppColors.textSecondary, fontSize: 12.5)),
+                if (info != null && info!.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(info!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          color: AppColors.textMuted, fontSize: 11.5)),
+                ],
               ],
             ),
           ),

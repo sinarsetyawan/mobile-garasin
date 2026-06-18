@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/auth/biometric_service.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/garasin_logo.dart';
@@ -86,9 +87,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       );
       return;
     }
-    final ok = await biometric.authenticate();
+    final result = await biometric.authenticate();
     if (!mounted) return;
-    if (!ok) {
+    if (result != BiometricAuthResult.success) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Autentikasi sidik jari dibatalkan')),
       );

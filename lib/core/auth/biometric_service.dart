@@ -1,10 +1,30 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:local_auth/error_codes.dart' as auth_error;
 import 'package:local_auth/local_auth.dart';
 
 /// Stored credentials used to replay a login after a successful
 /// biometric (fingerprint / Face ID) check.
 typedef BiometricCredentials = ({String id, String password});
+
+/// Outcome of a biometric prompt, so the UI can show a precise message.
+enum BiometricAuthResult {
+  /// User authenticated successfully.
+  success,
+
+  /// User cancelled or the scan failed (e.g. wrong finger).
+  canceled,
+
+  /// No fingerprint / face is enrolled on the device.
+  /// On the iOS Simulator: Features → Touch ID/Face ID → Enrolled.
+  notEnrolled,
+
+  /// Device has no biometric hardware or no device passcode set.
+  notAvailable,
+
+  /// Too many failed attempts; biometrics temporarily/permanently locked.
+  lockedOut,
+}
 
 /// Wraps device biometric authentication ([LocalAuthentication]) together with
 /// encrypted credential storage ([FlutterSecureStorage]).
@@ -70,19 +90,30 @@ class BiometricService {
     return await isEnabled();
   }
 
-  /// Prompt the user for biometric authentication. Returns true on success,
-  /// false on cancel/failure or any platform error.
-  Future<bool> authenticate() async {
+  /// Prompt the user for biometric authentication and report a precise outcome.
+  Future<BiometricAuthResult> authenticate() async {
     try {
-      return await _auth.authenticate(
+      final ok = await _auth.authenticate(
         localizedReason: 'Masuk dengan sidik jari',
         options: const AuthenticationOptions(
           biometricOnly: true,
           stickyAuth: true,
         ),
       );
-    } on PlatformException {
-      return false;
+      return ok ? BiometricAuthResult.success : BiometricAuthResult.canceled;
+    } on PlatformException catch (e) {
+      switch (e.code) {
+        case auth_error.notEnrolled:
+          return BiometricAuthResult.notEnrolled;
+        case auth_error.notAvailable:
+        case auth_error.passcodeNotSet:
+          return BiometricAuthResult.notAvailable;
+        case auth_error.lockedOut:
+        case auth_error.permanentlyLockedOut:
+          return BiometricAuthResult.lockedOut;
+        default:
+          return BiometricAuthResult.canceled;
+      }
     }
   }
 }

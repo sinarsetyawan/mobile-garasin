@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/auth/biometric_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../providers/app_providers.dart';
@@ -56,11 +57,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     // Enable: confirm device owner via biometric scan first.
     setState(() => _bioBusy = true);
-    final scanned = await biometric.authenticate();
+    final result = await biometric.authenticate();
     if (!mounted) return;
-    if (!scanned) {
+    if (result != BiometricAuthResult.success) {
       setState(() => _bioBusy = false);
-      _snack('Verifikasi sidik jari dibatalkan');
+      _snack(_biometricMessage(result));
       return;
     }
 
@@ -138,6 +139,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
       ),
     );
+  }
+
+  String _biometricMessage(BiometricAuthResult result) {
+    switch (result) {
+      case BiometricAuthResult.notEnrolled:
+        return 'Biometrik belum diatur. Daftarkan sidik jari / Face ID di pengaturan perangkat lebih dulu.';
+      case BiometricAuthResult.notAvailable:
+        return 'Perangkat tidak mendukung biometrik atau kunci layar belum aktif.';
+      case BiometricAuthResult.lockedOut:
+        return 'Biometrik terkunci sementara. Coba lagi nanti atau gunakan password.';
+      case BiometricAuthResult.canceled:
+      case BiometricAuthResult.success:
+        return 'Verifikasi sidik jari dibatalkan';
+    }
   }
 
   void _snack(String msg) {

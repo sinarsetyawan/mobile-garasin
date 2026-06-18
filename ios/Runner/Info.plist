@@ -28,6 +28,12 @@
 	<true/>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Gunakan Face ID untuk masuk ke Garasin tanpa mengetik password.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<!-- DEV ONLY: allow plain HTTP to the local backend over LAN. -->
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
