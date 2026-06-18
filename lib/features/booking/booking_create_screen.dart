@@ -211,6 +211,8 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
           child: Column(
             children: [
               _confirmRow('Bengkel', _bengkel!.namaCabang),
+              if (_bengkel!.kodeCabang.isNotEmpty)
+                _confirmRow('Kode Cabang', _bengkel!.kodeCabang),
               if (_bengkel!.alamat.isNotEmpty)
                 _confirmRow('Alamat', _bengkel!.alamat),
               _confirmRow('Tanggal', Formatters.dateFull(_tanggal!)),

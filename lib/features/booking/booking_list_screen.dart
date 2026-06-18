@@ -120,6 +120,14 @@ class _BookingCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (booking.namaPerusahaan != null) ...[
+            Text(booking.namaPerusahaan!,
+                style: const TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600)),
+            const SizedBox(height: 2),
+          ],
           Row(
             children: [
               Expanded(
@@ -143,6 +151,13 @@ class _BookingCard extends ConsumerWidget {
           ],
           const Divider(height: 22),
           _row(Icons.schedule, Formatters.date(booking.tanggal)),
+          const SizedBox(height: 8),
+          _row(Icons.tune, 'Channel: ${booking.channelLabel}'),
+          if (booking.createdAt != null) ...[
+            const SizedBox(height: 8),
+            _row(Icons.event_available,
+                'Dibuat: ${Formatters.dateTime(booking.createdAt!)}'),
+          ],
           if (booking.nomorAntrian != null) ...[
             const SizedBox(height: 8),
             _row(Icons.confirmation_num_outlined,

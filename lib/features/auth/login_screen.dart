@@ -151,10 +151,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 40),
               child: Column(
                 children: [
-                  const SizedBox(height: 32),
-                  // Logo
-                  const GarasinLogo(size: 120, onDark: true),
                   const SizedBox(height: 12),
+                  // Logo
+                  const GarasinLogo(size: 84, onDark: true),
+                  const SizedBox(height: 6),
                   const Text(
                     'GARASI INDONESIA',
                     style: TextStyle(
@@ -164,10 +164,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  const SizedBox(height: 36),
+                  const SizedBox(height: 16),
                   // ── Form card ──────────────────────────────────────────────
                   Container(
-                    padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
+                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(24),
@@ -200,7 +200,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               fontSize: 13,
                             ),
                           ),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 16),
                           _label('Email / No HP'),
                           TextFormField(
                             controller: _idCtrl,
@@ -279,9 +279,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               ],
                             ],
                           ),
-                          const SizedBox(height: 20),
+                          const SizedBox(height: 14),
                           _divider(),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 12),
                           _socialButton(
                             icon: Icons.g_mobiledata,
                             label: 'Masuk dengan Google',
@@ -291,7 +291,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -362,9 +362,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
       prefixIcon: Icon(icon, color: AppColors.primary, size: 20),
       suffixIcon: suffix,
+      isDense: true,
       filled: true,
       fillColor: AppColors.surfaceMuted,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide.none,

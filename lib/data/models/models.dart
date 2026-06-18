@@ -146,18 +146,32 @@ class Booking {
   final String id;
   final String bengkelNama;
   final String? bengkelAlamat;
+  final String? namaPerusahaan;
   final DateTime tanggal;
   final BookingStatus status;
+  final String channel;
+  final DateTime? createdAt;
   final String? nomorAntrian;
 
   const Booking({
     required this.id,
     required this.bengkelNama,
     this.bengkelAlamat,
+    this.namaPerusahaan,
     required this.tanggal,
     required this.status,
+    this.channel = 'ONLINE',
+    this.createdAt,
     this.nomorAntrian,
   });
+
+  /// Human label for the booking channel (ONLINE / WALK_IN / FRONTDESK).
+  String get channelLabel => switch (channel.toUpperCase()) {
+        'ONLINE' => 'Online',
+        'WALK_IN' => 'Walk-in',
+        'FRONTDESK' => 'Frontdesk',
+        _ => channel,
+      };
 
   factory Booking.fromJson(Map<String, dynamic> json) => Booking(
         id: '${json['id'] ?? ''}',
@@ -165,10 +179,17 @@ class Booking {
         bengkelAlamat: (json['alamatCabang'] as String?)?.isEmpty ?? true
             ? null
             : json['alamatCabang'] as String,
+        namaPerusahaan: (json['namaPerusahaan'] as String?)?.isEmpty ?? true
+            ? null
+            : json['namaPerusahaan'] as String,
         tanggal:
             DateTime.tryParse('${json['tanggalBooking'] ?? ''}')?.toLocal() ??
                 DateTime.now(),
         status: bookingStatusFromApi(json['statusBooking'] as String?),
+        channel: (json['channelBooking'] as String?)?.isEmpty ?? true
+            ? 'ONLINE'
+            : json['channelBooking'] as String,
+        createdAt: DateTime.tryParse('${json['createdAt'] ?? ''}')?.toLocal(),
         nomorAntrian: (json['nomorAntrian'] as String?)?.isEmpty ?? true
             ? null
             : json['nomorAntrian'] as String,
