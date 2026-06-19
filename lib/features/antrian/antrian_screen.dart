@@ -35,11 +35,19 @@ class AntrianScreen extends ConsumerWidget {
               children: [
                 _TicketCard(antrian: a),
                 const SizedBox(height: 20),
-                const Text('Progress Pengerjaan',
-                    style: TextStyle(
+                Text(
+                    a.status == AntrianStatus.done || a.status.isTerminal
+                        ? 'Status Antrian'
+                        : 'Progress Pengerjaan',
+                    style: const TextStyle(
                         fontSize: 16, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 16),
-                _ProgressStepper(currentStage: a.stage),
+                if (a.status == AntrianStatus.done)
+                  const _CompletedStatusCard()
+                else if (a.status.isTerminal)
+                  _TerminalStatusCard(status: a.status)
+                else
+                  _ProgressStepper(currentStatus: a.status),
               ],
             ),
           );
@@ -120,13 +128,13 @@ class _TicketCard extends StatelessWidget {
 }
 
 class _ProgressStepper extends StatelessWidget {
-  const _ProgressStepper({required this.currentStage});
-  final AntrianStage currentStage;
+  const _ProgressStepper({required this.currentStatus});
+  final AntrianStatus currentStatus;
 
   @override
   Widget build(BuildContext context) {
-    final stages = AntrianStage.values;
-    final currentIndex = stages.indexOf(currentStage);
+    final stages = kAntrianFlow;
+    final currentIndex = stages.indexOf(currentStatus);
     return GlassCard(
       child: Column(
         children: [
@@ -137,6 +145,94 @@ class _ProgressStepper extends StatelessWidget {
               active: i == currentIndex,
               isLast: i == stages.length - 1,
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TerminalStatusCard extends StatelessWidget {
+  const _TerminalStatusCard({required this.status});
+  final AntrianStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final isCancel = status == AntrianStatus.cancel;
+    final color = isCancel ? AppColors.danger : AppColors.warning;
+    final icon = isCancel ? Icons.cancel_outlined : Icons.skip_next_outlined;
+    final desc = isCancel
+        ? 'Antrian Anda dibatalkan.'
+        : 'Antrian Anda dilewati. Silakan hubungi petugas.';
+    return GlassCard(
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: color, size: 26),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(status.label,
+                    style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                        color: color)),
+                const SizedBox(height: 4),
+                Text(desc,
+                    style: const TextStyle(
+                        color: AppColors.textMuted, fontSize: 13)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CompletedStatusCard extends StatelessWidget {
+  const _CompletedStatusCard();
+
+  @override
+  Widget build(BuildContext context) {
+    const color = AppColors.success;
+    return GlassCard(
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.check_circle_outline, color: color, size: 26),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(AntrianStatus.done.label,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                        color: color)),
+                const SizedBox(height: 4),
+                const Text('Servis Anda telah selesai. Terima kasih.',
+                    style: TextStyle(
+                        color: AppColors.textMuted, fontSize: 13)),
+              ],
+            ),
+          ),
         ],
       ),
     );

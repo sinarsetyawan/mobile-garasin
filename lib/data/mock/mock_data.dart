@@ -75,7 +75,7 @@ class MockData {
     id: 'a1',
     nomorAntrian: 'A-007',
     tenantNama: 'Garasin Motor Semarang',
-    stage: AntrianStage.pengerjaan,
+    status: AntrianStatus.onProgress,
     posisi: 2,
     estimasiMenit: 35,
   );
@@ -98,7 +98,7 @@ class MockData {
         ServiceItem(nama: 'Filter Oli', harga: 45000, isSparepart: true),
       ],
       total: 795000,
-      status: BookingStatus.selesai,
+      status: BookingStatus.done,
     ),
     ServiceHistory(
       id: 'sh2',
@@ -113,7 +113,7 @@ class MockData {
         ServiceItem(nama: 'Freon R134a', harga: 120000, isSparepart: true),
       ],
       total: 470000,
-      status: BookingStatus.selesai,
+      status: BookingStatus.done,
     ),
     ServiceHistory(
       id: 'sh3',
@@ -126,7 +126,7 @@ class MockData {
       jasa: const [ServiceItem(nama: 'Spooring & Balancing', harga: 280000)],
       sparepart: const [],
       total: 280000,
-      status: BookingStatus.dibatalkan,
+      status: BookingStatus.cancel,
     ),
   ];
 

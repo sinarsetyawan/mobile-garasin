@@ -147,8 +147,7 @@ class _BookingCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final canCancel = booking.status == BookingStatus.menunggu ||
-        booking.status == BookingStatus.dikonfirmasi;
+    final canCancel = booking.status.canCancel;
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,7 +171,7 @@ class _BookingCard extends ConsumerWidget {
               ),
               StatusChip(
                 label: booking.status.label,
-                color: statusColor(booking.status.label),
+                color: booking.status.color,
               ),
             ],
           ),

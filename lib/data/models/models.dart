@@ -4,6 +4,10 @@
 // (BookingServiceResponse, AntrianResponse, TransaksiResponse, PenjualanResponse,
 // PromoResponse, PelangganResponse, etc.) so a future customer API maps 1:1.
 
+import 'package:flutter/material.dart';
+
+import '../../core/theme/app_colors.dart';
+
 /// Generic API envelope (matches backend `BaseResponse<T>`).
 class BaseResponse<T> {
   final bool status;
@@ -92,27 +96,44 @@ class Layanan {
   });
 }
 
-enum BookingStatus { menunggu, dikonfirmasi, diproses, selesai, dibatalkan }
+/// Booking lifecycle, 1:1 dengan status backend
+/// (BOOKED, CHECKIN, CANCEL, NO_SHOW, DONE).
+enum BookingStatus { booked, checkin, cancel, noShow, done }
 
 extension BookingStatusX on BookingStatus {
   String get label => switch (this) {
-        BookingStatus.menunggu => 'Menunggu',
-        BookingStatus.dikonfirmasi => 'Dikonfirmasi',
-        BookingStatus.diproses => 'Diproses',
-        BookingStatus.selesai => 'Selesai',
-        BookingStatus.dibatalkan => 'Dibatalkan',
+        BookingStatus.booked => 'Menunggu Check-in',
+        BookingStatus.checkin => 'Check-in',
+        BookingStatus.cancel => 'Dibatalkan',
+        BookingStatus.noShow => 'Tidak Hadir',
+        BookingStatus.done => 'Selesai',
       };
+
+  Color get color => switch (this) {
+        BookingStatus.booked => AppColors.primary,
+        BookingStatus.checkin => AppColors.warning,
+        BookingStatus.done => AppColors.success,
+        BookingStatus.cancel => AppColors.danger,
+        BookingStatus.noShow => AppColors.danger,
+      };
+
+  /// Booking masih berjalan (tampil di tab Aktif).
+  bool get isActive =>
+      this == BookingStatus.booked || this == BookingStatus.checkin;
+
+  /// Pelanggan boleh membatalkan sendiri hanya sebelum check-in.
+  bool get canCancel => this == BookingStatus.booked;
 }
 
-/// Maps the backend `status_booking` string (BOOKED/CHECKIN/DONE/CANCEL/NO_SHOW)
+/// Maps the backend `status_booking` string (BOOKED/CHECKIN/CANCEL/NO_SHOW/DONE)
 /// to the app's [BookingStatus].
 BookingStatus bookingStatusFromApi(String? raw) => switch (raw) {
-      'BOOKED' => BookingStatus.menunggu,
-      'CHECKIN' => BookingStatus.diproses,
-      'DONE' => BookingStatus.selesai,
-      'CANCEL' => BookingStatus.dibatalkan,
-      'NO_SHOW' => BookingStatus.dibatalkan,
-      _ => BookingStatus.menunggu,
+      'BOOKED' => BookingStatus.booked,
+      'CHECKIN' => BookingStatus.checkin,
+      'CANCEL' => BookingStatus.cancel,
+      'NO_SHOW' => BookingStatus.noShow,
+      'DONE' => BookingStatus.done,
+      _ => BookingStatus.booked,
     };
 
 /// A bengkel (cabang) the customer can book at.
@@ -214,24 +235,37 @@ class BookingPage {
   });
 }
 
-/// Live queue progress stages.
-enum AntrianStage { menunggu, pemeriksaan, pengerjaan, qualityControl, selesai }
+/// Live queue status, mirip nilai yang dipakai backend & UI petugas
+/// (WAITING, CALLING, ON_PROGRESS, DONE, SKIPPED, CANCEL).
+enum AntrianStatus { waiting, calling, onProgress, done, skipped, cancel }
 
-extension AntrianStageX on AntrianStage {
+extension AntrianStatusX on AntrianStatus {
   String get label => switch (this) {
-        AntrianStage.menunggu => 'Menunggu',
-        AntrianStage.pemeriksaan => 'Pemeriksaan',
-        AntrianStage.pengerjaan => 'Pengerjaan',
-        AntrianStage.qualityControl => 'Quality Control',
-        AntrianStage.selesai => 'Selesai',
+        AntrianStatus.waiting => 'Menunggu',
+        AntrianStatus.calling => 'Memanggil',
+        AntrianStatus.onProgress => 'Sedang Dikerjakan',
+        AntrianStatus.done => 'Selesai',
+        AntrianStatus.skipped => 'Dilewati',
+        AntrianStatus.cancel => 'Dibatalkan',
       };
+
+  bool get isTerminal =>
+      this == AntrianStatus.skipped || this == AntrianStatus.cancel;
 }
+
+/// Urutan alur normal untuk stepper (tanpa status terminal).
+const kAntrianFlow = [
+  AntrianStatus.waiting,
+  AntrianStatus.calling,
+  AntrianStatus.onProgress,
+  AntrianStatus.done,
+];
 
 class Antrian {
   final String id;
   final String nomorAntrian;
   final String tenantNama;
-  final AntrianStage stage;
+  final AntrianStatus status;
   final int posisi; // antrian di depan
   final int estimasiMenit;
 
@@ -239,7 +273,7 @@ class Antrian {
     required this.id,
     required this.nomorAntrian,
     required this.tenantNama,
-    required this.stage,
+    required this.status,
     required this.posisi,
     required this.estimasiMenit,
   });

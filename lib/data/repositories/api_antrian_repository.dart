@@ -39,18 +39,20 @@ class ApiAntrianRepository implements AntrianRepository {
       id: '${d['id'] ?? ''}',
       nomorAntrian: (d['nomorAntrian'] as String?) ?? '',
       tenantNama: (d['tenantNama'] as String?) ?? '',
-      stage: _stageFromApi(d['statusAntrian'] as String?),
+      status: _statusFromApi(d['statusAntrian'] as String?),
       posisi: (d['posisi'] as num?)?.toInt() ?? 0,
       estimasiMenit: (d['estimasiMenit'] as num?)?.toInt() ?? 0,
     );
   }
 
-  // Maps the backend status_antrian (AntrianStatus) to the app's progress stage.
-  AntrianStage _stageFromApi(String? s) => switch (s?.toUpperCase()) {
-        'CALLING' => AntrianStage.pemeriksaan,
-        'ON_PROGRESS' => AntrianStage.pengerjaan,
-        'DONE' => AntrianStage.selesai,
-        _ => AntrianStage.menunggu,
+  // Maps the backend status_antrian string 1:1 to [AntrianStatus].
+  AntrianStatus _statusFromApi(String? s) => switch (s?.toUpperCase()) {
+        'CALLING' => AntrianStatus.calling,
+        'ON_PROGRESS' => AntrianStatus.onProgress,
+        'DONE' => AntrianStatus.done,
+        'SKIPPED' => AntrianStatus.skipped,
+        'CANCEL' => AntrianStatus.cancel,
+        _ => AntrianStatus.waiting,
       };
 
   Map<String, dynamic> _asMap(dynamic v) =>
