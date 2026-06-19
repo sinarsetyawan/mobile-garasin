@@ -11,6 +11,7 @@ import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../data/models/models.dart';
 import '../../providers/app_providers.dart';
+import 'checkin_scan_screen.dart';
 
 class BookingListScreen extends StatelessWidget {
   const BookingListScreen({super.key});
@@ -141,13 +142,80 @@ class _BookingTabState extends ConsumerState<_BookingTab>
   }
 }
 
-class _BookingCard extends ConsumerWidget {
+class _BookingCard extends ConsumerStatefulWidget {
   const _BookingCard({required this.booking});
   final Booking booking;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_BookingCard> createState() => _BookingCardState();
+}
+
+class _BookingCardState extends ConsumerState<_BookingCard> {
+  bool _busy = false;
+
+  Booking get booking => widget.booking;
+
+  /// Opens the camera scanner, validates the QR against this booking's branch,
+  /// then calls the check-in endpoint.
+  Future<void> _checkIn() async {
+    final code = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const CheckinScanScreen()),
+    );
+    if (code == null || !mounted) return;
+
+    final expected = booking.kodeCabang;
+    if (expected == null ||
+        code.trim().toUpperCase() != expected.trim().toUpperCase()) {
+      _snack('QR bukan untuk cabang booking ini.', AppColors.danger);
+      return;
+    }
+
+    setState(() => _busy = true);
+    try {
+      final updated = await ref.read(bookingRepositoryProvider).checkIn(booking.id);
+      // Still BOOKED → CHECKIN, so the booking remains in the Aktif tab.
+      ref.read(bookingListProvider(BookingGroup.aktif).notifier).refresh();
+      if (!mounted) return;
+      final antrian = updated.nomorAntrian;
+      _snack(
+        antrian != null
+            ? 'Check-in berhasil. No. antrian $antrian'
+            : 'Check-in berhasil.',
+        AppColors.success,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      _snack('$e', AppColors.danger);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _cancel() async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(bookingRepositoryProvider).cancel(booking.id);
+      // Cancelled booking leaves the Aktif tab and joins Riwayat.
+      ref.read(bookingListProvider(BookingGroup.aktif).notifier).refresh();
+      ref.read(bookingListProvider(BookingGroup.riwayat).notifier).refresh();
+    } catch (e) {
+      if (!mounted) return;
+      _snack('$e', AppColors.danger);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _snack(String message, Color color) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: color),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final canCancel = booking.status.canCancel;
+    final canCheckin = booking.status.canCheckin && booking.kodeCabang != null;
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -200,23 +268,36 @@ class _BookingCard extends ConsumerWidget {
             _row(Icons.confirmation_num_outlined,
                 'No. Antrian ${booking.nomorAntrian}'),
           ],
-          if (canCancel) ...[
+          if (canCheckin || canCancel) ...[
             const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: () async {
-                  await ref.read(bookingRepositoryProvider).cancel(booking.id);
-                  // Cancelled booking leaves the Aktif tab and joins Riwayat.
-                  ref.read(bookingListProvider(BookingGroup.aktif).notifier)
-                      .refresh();
-                  ref.read(bookingListProvider(BookingGroup.riwayat).notifier)
-                      .refresh();
-                },
-                style:
-                    TextButton.styleFrom(foregroundColor: AppColors.danger),
-                child: const Text('Batalkan'),
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                if (canCancel)
+                  TextButton(
+                    onPressed: _busy ? null : _cancel,
+                    style: TextButton.styleFrom(
+                        foregroundColor: AppColors.danger),
+                    child: const Text('Batalkan'),
+                  ),
+                if (canCheckin) ...[
+                  const SizedBox(width: 4),
+                  FilledButton.icon(
+                    onPressed: _busy ? null : _checkIn,
+                    icon: _busy
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Icon(Icons.qr_code_scanner, size: 18),
+                    label: const Text('Check-in'),
+                    style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.primary),
+                  ),
+                ],
+              ],
             ),
           ],
         ],

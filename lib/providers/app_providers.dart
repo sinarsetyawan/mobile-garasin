@@ -6,6 +6,7 @@ import '../data/models/models.dart';
 import '../data/repositories/api_antrian_repository.dart';
 import '../data/repositories/api_auth_repository.dart';
 import '../data/repositories/api_booking_repository.dart';
+import '../data/repositories/api_history_repository.dart';
 import '../data/repositories/repositories.dart';
 
 // ---------------------------------------------------------------------------
@@ -25,7 +26,7 @@ final bookingRepositoryProvider =
 final antrianRepositoryProvider =
     Provider<AntrianRepository>((ref) => ApiAntrianRepository(ref.watch(dioProvider)));
 final historyRepositoryProvider =
-    Provider<HistoryRepository>((ref) => MockHistoryRepository());
+    Provider<HistoryRepository>((ref) => ApiHistoryRepository(ref.watch(dioProvider)));
 final reminderRepositoryProvider =
     Provider<ReminderRepository>((ref) => MockReminderRepository());
 final notificationRepositoryProvider =

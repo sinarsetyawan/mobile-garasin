@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Base URL of the mitra-bengkel backend.
 ///
@@ -13,24 +15,60 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// network changes (run `ipconfig getifaddr en0`).
 const String apiBaseUrl = 'http://localhost:8083';
 
-/// In-memory holder for the JWT tokens. Not persisted across app restarts
-/// (matches the current non-persistent session behaviour).
+/// Holds the JWT tokens. Kept in-memory so the Dio interceptor can read them
+/// synchronously, and mirrored to [FlutterSecureStorage] so they survive any
+/// provider re-creation and app restarts (previously the tokens were in-memory
+/// only, which made the session fragile between screens).
 class TokenStore {
+  TokenStore({FlutterSecureStorage? storage})
+      : _storage = storage ??
+            const FlutterSecureStorage(
+              aOptions: AndroidOptions(encryptedSharedPreferences: true),
+            );
+
+  final FlutterSecureStorage _storage;
+
+  static const _kAccess = 'jwt_access';
+  static const _kRefresh = 'jwt_refresh';
+
   String? accessToken;
   String? refreshToken;
+
+  /// Loads any persisted tokens into memory. Call once at startup before the
+  /// first authenticated request.
+  Future<void> hydrate() async {
+    accessToken = await _storage.read(key: _kAccess);
+    refreshToken = await _storage.read(key: _kRefresh);
+  }
 
   void setTokens({String? access, String? refresh}) {
     accessToken = access;
     refreshToken = refresh;
+    // Persist asynchronously; the in-memory value is already usable.
+    if (access == null) {
+      _storage.delete(key: _kAccess);
+    } else {
+      _storage.write(key: _kAccess, value: access);
+    }
+    if (refresh == null) {
+      _storage.delete(key: _kRefresh);
+    } else {
+      _storage.write(key: _kRefresh, value: refresh);
+    }
   }
-  
+
   void clear() {
     accessToken = null;
     refreshToken = null;
+    _storage.delete(key: _kAccess);
+    _storage.delete(key: _kRefresh);
   }
 }
 
-final tokenStoreProvider = Provider<TokenStore>((ref) => TokenStore());
+/// Single app-wide token store. Hydrated in `main()` before `runApp`.
+final tokenStore = TokenStore();
+
+final tokenStoreProvider = Provider<TokenStore>((ref) => tokenStore);
 
 Dio buildDio(TokenStore tokenStore) {
   final dio = Dio(
@@ -51,6 +89,11 @@ Dio buildDio(TokenStore tokenStore) {
         if (token != null && token.isNotEmpty) {
           options.headers['Authorization'] = 'Bearer $token';
         }
+        // TEMP diagnostic — remove after confirming the 401 fix.
+        debugPrint(
+            '[dio] ${options.method} ${options.path} '
+            'authHeader=${options.headers['Authorization'] != null} '
+            'tokenLen=${token?.length}');
         handler.next(options);
       },
     ),

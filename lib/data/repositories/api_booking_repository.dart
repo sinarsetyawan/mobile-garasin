@@ -88,6 +88,16 @@ class ApiBookingRepository implements BookingRepository {
     }
   }
 
+  @override
+  Future<Booking> checkIn(String id) async {
+    final res = await _dio.post('/api/booking/$id/checkin');
+    final body = _asMap(res.data);
+    if (res.statusCode != 200 || body['status'] != true) {
+      throw BookingException(_message(body, 'Gagal check-in booking'));
+    }
+    return Booking.fromJson(_asMap(body['data']));
+  }
+
   // ---------------------------------------------------------------------------
 
   String _dateOnly(DateTime d) =>

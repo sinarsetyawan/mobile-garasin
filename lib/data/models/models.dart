@@ -80,6 +80,20 @@ class Vehicle {
   });
 
   String get label => '$merk $tipe';
+
+  /// Parses the nested `vehicle` object from a transaksi response. The transaksi
+  /// snapshot only carries merk/tipe/platNomor/tahun; the rest default.
+  factory Vehicle.fromJson(Map<String, dynamic> json) => Vehicle(
+        id: '${json['id'] ?? ''}',
+        platNomor: (json['platNomor'] ?? '') as String,
+        merk: (json['merk'] ?? '') as String,
+        tipe: (json['tipe'] ?? '') as String,
+        tahun: (json['tahun'] as num?)?.toInt() ?? 0,
+        kmTerakhir: (json['kmTerakhir'] as num?)?.toInt() ?? 0,
+        fotoUrl: (json['fotoUrl'] as String?)?.isEmpty ?? true
+            ? null
+            : json['fotoUrl'] as String,
+      );
 }
 
 class Layanan {
@@ -123,6 +137,9 @@ extension BookingStatusX on BookingStatus {
 
   /// Pelanggan boleh membatalkan sendiri hanya sebelum check-in.
   bool get canCancel => this == BookingStatus.booked;
+
+  /// Pelanggan boleh check-in (scan QR di lokasi) selama masih BOOKED.
+  bool get canCheckin => this == BookingStatus.booked;
 }
 
 /// Maps the backend `status_booking` string (BOOKED/CHECKIN/CANCEL/NO_SHOW/DONE)
@@ -133,6 +150,19 @@ BookingStatus bookingStatusFromApi(String? raw) => switch (raw) {
       'CANCEL' => BookingStatus.cancel,
       'NO_SHOW' => BookingStatus.noShow,
       'DONE' => BookingStatus.done,
+      _ => BookingStatus.booked,
+    };
+
+/// Maps the backend transaksi `status_servis` string
+/// (draft/proses/selesai/batal) to the app's [BookingStatus] so the service
+/// history screens can reuse the shared label/color helpers. `selesai` and
+/// `batal` line up with the "Selesai"/"Dibatalkan" filters.
+BookingStatus serviceStatusFromServis(String? raw) =>
+    switch (raw?.toLowerCase()) {
+      'selesai' => BookingStatus.done,
+      'batal' => BookingStatus.cancel,
+      'proses' => BookingStatus.checkin,
+      'draft' => BookingStatus.booked,
       _ => BookingStatus.booked,
     };
 
@@ -287,14 +317,33 @@ class ServiceItem {
   final int qty;
   final bool isSparepart;
 
+  /// Goods-only detail (sparepart): unit code & unit of measure. Null for jasa.
+  final String? kodeBarang;
+  final String? satuan;
+
   const ServiceItem({
     required this.nama,
     required this.harga,
     this.qty = 1,
     this.isSparepart = false,
+    this.kodeBarang,
+    this.satuan,
   });
 
   double get subtotal => harga * qty;
+
+  factory ServiceItem.fromJson(Map<String, dynamic> json) => ServiceItem(
+        nama: (json['nama'] ?? '') as String,
+        harga: (json['harga'] as num?)?.toDouble() ?? 0,
+        qty: (json['qty'] as num?)?.toInt() ?? 1,
+        isSparepart: json['isSparepart'] == true,
+        kodeBarang: (json['kodeBarang'] as String?)?.isEmpty ?? true
+            ? null
+            : json['kodeBarang'] as String,
+        satuan: (json['satuan'] as String?)?.isEmpty ?? true
+            ? null
+            : json['satuan'] as String,
+      );
 }
 
 class ServiceHistory {
@@ -325,6 +374,36 @@ class ServiceHistory {
     required this.status,
     this.fotoUrls = const [],
   });
+
+  factory ServiceHistory.fromJson(Map<String, dynamic> json) {
+    List<ServiceItem> items(dynamic raw) => raw is List
+        ? raw
+            .whereType<Map>()
+            .map((e) => ServiceItem.fromJson(e.cast<String, dynamic>()))
+            .toList()
+        : <ServiceItem>[];
+    final vehicle = json['vehicle'];
+    return ServiceHistory(
+      id: '${json['id'] ?? ''}',
+      kodeTransaksi: (json['kodeTransaksi'] ?? '') as String,
+      tanggal: DateTime.tryParse('${json['tanggal'] ?? ''}')?.toLocal() ??
+          DateTime.now(),
+      tenantNama: (json['tenantNama'] ?? '') as String,
+      vehicle: Vehicle.fromJson(
+          vehicle is Map ? vehicle.cast<String, dynamic>() : const {}),
+      mekanik: (json['mekanik'] as String?)?.isEmpty ?? true
+          ? '-'
+          : json['mekanik'] as String,
+      kmServis: (json['kmServis'] as num?)?.toInt() ?? 0,
+      jasa: items(json['jasa']),
+      sparepart: items(json['sparepart']),
+      total: (json['total'] as num?)?.toDouble() ?? 0,
+      status: serviceStatusFromServis(json['statusServis'] as String?),
+      fotoUrls: (json['fotoUrls'] is List)
+          ? (json['fotoUrls'] as List).whereType<String>().toList()
+          : const [],
+    );
+  }
 }
 
 class SaleItem {

@@ -54,8 +54,10 @@ class HistoryServiceDetailScreen extends StatelessWidget {
             const SizedBox(height: 16),
             _itemSection('Sparepart', history.sparepart),
           ],
-          const SizedBox(height: 16),
-          _photoSection(),
+          if (history.fotoUrls.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _photoSection(),
+          ],
           const SizedBox(height: 16),
           Container(
             padding: const EdgeInsets.all(18),
@@ -104,6 +106,12 @@ class HistoryServiceDetailScreen extends StatelessWidget {
         ),
       );
 
+  /// "2 Pcs x Rp 45.000" — includes the unit (satuan) for barang/sparepart.
+  String _itemQtyLabel(ServiceItem it) {
+    final qty = it.satuan != null ? '${it.qty} ${it.satuan}' : '${it.qty}';
+    return '$qty x ${Formatters.rupiah(it.harga)}';
+  }
+
   Widget _itemSection(String title, List<ServiceItem> items) {
     return GlassCard(
       child: Column(
@@ -125,8 +133,12 @@ class HistoryServiceDetailScreen extends StatelessWidget {
                       children: [
                         Text(it.nama,
                             style: const TextStyle(fontSize: 13.5)),
-                        if (it.qty > 1)
-                          Text('${it.qty} x ${Formatters.rupiah(it.harga)}',
+                        if (it.kodeBarang != null)
+                          Text(it.kodeBarang!,
+                              style: const TextStyle(
+                                  color: AppColors.textMuted, fontSize: 11.5)),
+                        if (it.qty > 1 || it.satuan != null)
+                          Text(_itemQtyLabel(it),
                               style: const TextStyle(
                                   color: AppColors.textSecondary,
                                   fontSize: 12)),
