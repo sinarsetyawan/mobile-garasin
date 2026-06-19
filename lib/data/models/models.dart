@@ -268,6 +268,7 @@ class Antrian {
   final AntrianStatus status;
   final int posisi; // antrian di depan
   final int estimasiMenit;
+  final DateTime? tanggal;
 
   const Antrian({
     required this.id,
@@ -276,6 +277,7 @@ class Antrian {
     required this.status,
     required this.posisi,
     required this.estimasiMenit,
+    this.tanggal,
   });
 }
 

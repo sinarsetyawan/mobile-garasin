@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/gradients.dart';
 import '../../core/widgets/empty_state.dart';
@@ -16,7 +18,17 @@ class AntrianScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final antrian = ref.watch(antrianProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Antrian Saya'), toolbarHeight: 64),
+      appBar: AppBar(
+        title: const Text('Antrian Saya'),
+        toolbarHeight: 64,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.history),
+            tooltip: 'Riwayat Antrian',
+            onPressed: () => context.push(Routes.antrianHistory),
+          ),
+        ],
+      ),
       body: antrian.when(
         loading: () => const SkeletonList(itemCount: 3, itemHeight: 120),
         error: (e, _) => Center(child: Text('$e')),

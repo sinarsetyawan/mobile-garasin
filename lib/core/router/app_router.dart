@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/models/models.dart';
+import '../../features/antrian/antrian_list_screen.dart';
 import '../../features/antrian/antrian_screen.dart';
 import '../../features/auth/forgot_password_screen.dart';
 import '../../features/auth/login_screen.dart';
@@ -48,6 +49,10 @@ final appRouter = GoRouter(
     ),
 
     // Sub-routes pushed above the shell.
+    GoRoute(
+      path: Routes.antrianHistory,
+      builder: (_, _) => const AntrianHistoryScreen(),
+    ),
     GoRoute(
       path: Routes.bookingCreate,
       builder: (_, _) => const BookingCreateScreen(),

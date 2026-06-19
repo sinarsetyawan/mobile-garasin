@@ -16,6 +16,7 @@ class Routes {
   static const profile = '/profile';
 
   // Sub-routes
+  static const antrianHistory = '/antrian/history';
   static const bookingCreate = '/booking/create';
   static const chatDetail = '/chat/detail';
   static const notifications = '/notifications';

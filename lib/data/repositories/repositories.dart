@@ -124,6 +124,9 @@ abstract class BookingRepository {
 
 abstract class AntrianRepository {
   Future<Antrian?> current();
+
+  /// Riwayat antrian (status terminal), maksimal 7 data terbaru, tanpa paging.
+  Future<List<Antrian>> history();
 }
 
 class MockAntrianRepository implements AntrianRepository {
@@ -131,6 +134,12 @@ class MockAntrianRepository implements AntrianRepository {
   Future<Antrian?> current() async {
     await Future.delayed(_delay);
     return MockData.antrian;
+  }
+
+  @override
+  Future<List<Antrian>> history() async {
+    await Future.delayed(_delay);
+    return [MockData.antrian];
   }
 }
 

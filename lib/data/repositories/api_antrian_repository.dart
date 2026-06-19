@@ -32,6 +32,23 @@ class ApiAntrianRepository implements AntrianRepository {
     return _mapAntrian(data);
   }
 
+  @override
+  Future<List<Antrian>> history() async {
+    final res = await _dio.get('/api/antrian/history');
+
+    final body = _asMap(res.data);
+    if (res.statusCode != 200 || body['status'] != true) {
+      throw AntrianException(_message(body, 'Gagal mengambil riwayat antrian'));
+    }
+
+    final data = body['data'];
+    if (data is! List) return const [];
+    return data
+        .whereType<Map>()
+        .map((e) => _mapAntrian(e.cast<String, dynamic>()))
+        .toList();
+  }
+
   // ---------------------------------------------------------------------------
 
   Antrian _mapAntrian(Map<String, dynamic> d) {
@@ -42,6 +59,7 @@ class ApiAntrianRepository implements AntrianRepository {
       status: _statusFromApi(d['statusAntrian'] as String?),
       posisi: (d['posisi'] as num?)?.toInt() ?? 0,
       estimasiMenit: (d['estimasiMenit'] as num?)?.toInt() ?? 0,
+      tanggal: DateTime.tryParse((d['tanggal'] as String?) ?? ''),
     );
   }
 

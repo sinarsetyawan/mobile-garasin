@@ -235,6 +235,11 @@ final antrianProvider = FutureProvider<Antrian?>((ref) {
   return ref.watch(antrianRepositoryProvider).current();
 });
 
+final antrianHistoryProvider = FutureProvider<List<Antrian>>((ref) {
+  ref.watch(sessionProvider.select((s) => s.activeTenant?.id));
+  return ref.watch(antrianRepositoryProvider).history();
+});
+
 final serviceHistoryProvider = FutureProvider<List<ServiceHistory>>(
     (ref) => ref.watch(historyRepositoryProvider).services());
 
