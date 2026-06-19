@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../providers/app_providers.dart';
 
 /// Scaffold with a modern floating bottom navigation for the 5 main tabs.
-class MainShell extends StatelessWidget {
+class MainShell extends ConsumerWidget {
   const MainShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
@@ -17,7 +19,27 @@ class MainShell extends StatelessWidget {
     (_NavItem(icon: Icons.person_rounded, label: 'Profil')),
   ];
 
-  void _onTap(int index) {
+  /// Refetch the tapped tab's data so a kept-alive (indexedStack) branch still
+  /// consumes the API fresh on each tap.
+  void _invalidateForTab(WidgetRef ref, int index) {
+    switch (index) {
+      case 0: // Home
+        ref.invalidate(vehiclesProvider);
+        ref.invalidate(promosProvider);
+        ref.invalidate(notificationsProvider);
+      case 1: // Booking
+        ref.invalidate(bookingListProvider(BookingGroup.aktif));
+        ref.invalidate(bookingListProvider(BookingGroup.riwayat));
+      case 2: // Antrian
+        ref.invalidate(antrianProvider);
+      case 3: // Pesan / Chat
+        ref.invalidate(chatThreadsProvider);
+      // case 4 (Profil): no API-backed data to refetch.
+    }
+  }
+
+  void _onTap(WidgetRef ref, int index) {
+    _invalidateForTab(ref, index);
     navigationShell.goBranch(
       index,
       initialLocation: index == navigationShell.currentIndex,
@@ -25,7 +47,7 @@ class MainShell extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       extendBody: true,
       body: navigationShell,
@@ -51,7 +73,7 @@ class MainShell extends StatelessWidget {
                 _NavButton(
                   item: _items[i],
                   selected: navigationShell.currentIndex == i,
-                  onTap: () => _onTap(i),
+                  onTap: () => _onTap(ref, i),
                 ),
             ],
           ),

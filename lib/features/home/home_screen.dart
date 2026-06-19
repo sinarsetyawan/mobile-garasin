@@ -42,6 +42,10 @@ class HomeScreen extends ConsumerWidget {
               name: session.customer?.nama ?? 'Pelanggan',
               tenant: session.activeTenant,
               unread: unread,
+              onNotifications: () {
+                ref.invalidate(notificationsProvider);
+                context.push(Routes.notifications);
+              },
             ),
             const SizedBox(height: 16),
             _PromoBanner(promos: promos),
@@ -58,7 +62,10 @@ class HomeScreen extends ConsumerWidget {
               child: SectionHeader(
                 title: 'Kendaraan Saya',
                 actionLabel: 'Lihat Semua',
-                onAction: () => context.push(Routes.myVehicles),
+                onAction: () {
+                  ref.invalidate(vehiclesProvider);
+                  context.push(Routes.myVehicles);
+                },
               ),
             ),
             const SizedBox(height: 12),
@@ -71,11 +78,17 @@ class HomeScreen extends ConsumerWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.name, required this.tenant, required this.unread});
+  const _Header({
+    required this.name,
+    required this.tenant,
+    required this.unread,
+    required this.onNotifications,
+  });
 
   final String name;
   final Tenant? tenant;
   final int unread;
+  final VoidCallback onNotifications;
 
   @override
   Widget build(BuildContext context) {
@@ -119,7 +132,7 @@ class _Header extends StatelessWidget {
               _IconBadge(
                 icon: Icons.notifications_outlined,
                 count: unread,
-                onTap: () => context.push(Routes.notifications),
+                onTap: onNotifications,
               ),
             ],
           ),
@@ -308,11 +321,22 @@ class _PromoBanner extends StatelessWidget {
   }
 }
 
-class _QuickMenu extends StatelessWidget {
+class _QuickMenu extends ConsumerWidget {
   const _QuickMenu();
 
+  /// Refetch (invalidate) the destination screen's data when the matching menu
+  /// icon is tapped, so it always consumes the API fresh.
+  static final _refreshOnTap = <String, void Function(WidgetRef)>{
+    Routes.bookingCreate: (ref) => ref.invalidate(bengkelProvider),
+    Routes.antrian: (ref) => ref.invalidate(antrianProvider),
+    Routes.historyService: (ref) => ref.invalidate(serviceHistoryProvider),
+    Routes.historyPenjualan: (ref) => ref.invalidate(saleHistoryProvider),
+    Routes.reminder: (ref) => ref.invalidate(remindersProvider),
+    Routes.chatList: (ref) => ref.invalidate(chatThreadsProvider),
+  };
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final items = <(IconData, String, String)>[
       (Icons.build_circle_outlined, 'Booking\nService', Routes.bookingCreate),
       (Icons.confirmation_num_outlined, 'Antrian\nSaya', Routes.antrian),
@@ -335,6 +359,7 @@ class _QuickMenu extends StatelessWidget {
             GlassCard(
               padding: const EdgeInsets.all(10),
               onTap: () {
+                _refreshOnTap[route]?.call(ref);
                 if (route == Routes.bookingCreate ||
                     route == Routes.historyService ||
                     route == Routes.historyPenjualan ||
