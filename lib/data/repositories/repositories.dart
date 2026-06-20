@@ -117,9 +117,11 @@ abstract class BookingRepository {
 
   Future<void> cancel(String id);
 
-  /// Checks the customer in at the bengkel (BOOKED → CHECKIN). Returns the
-  /// updated booking, which now carries the assigned queue number.
-  Future<Booking> checkIn(String id);
+  /// Checks the customer in at the bengkel (BOOKED → CHECKIN). [kodeCabang] is
+  /// the cabang code scanned from the QR at the bengkel; the backend verifies it
+  /// matches the booking. Returns the updated booking, which now carries the
+  /// assigned queue number.
+  Future<Booking> checkIn(String id, String kodeCabang);
 }
 
 // ---------------------------------------------------------------------------

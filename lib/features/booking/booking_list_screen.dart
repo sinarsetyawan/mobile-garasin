@@ -172,7 +172,8 @@ class _BookingCardState extends ConsumerState<_BookingCard> {
 
     setState(() => _busy = true);
     try {
-      final updated = await ref.read(bookingRepositoryProvider).checkIn(booking.id);
+      final updated =
+          await ref.read(bookingRepositoryProvider).checkIn(booking.id, code.trim());
       // Still BOOKED → CHECKIN, so the booking remains in the Aktif tab.
       ref.read(bookingListProvider(BookingGroup.aktif).notifier).refresh();
       if (!mounted) return;
