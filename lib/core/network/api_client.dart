@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -89,11 +88,6 @@ Dio buildDio(TokenStore tokenStore) {
         if (token != null && token.isNotEmpty) {
           options.headers['Authorization'] = 'Bearer $token';
         }
-        // TEMP diagnostic — remove after confirming the 401 fix.
-        debugPrint(
-            '[dio] ${options.method} ${options.path} '
-            'authHeader=${options.headers['Authorization'] != null} '
-            'tokenLen=${token?.length}');
         handler.next(options);
       },
     ),

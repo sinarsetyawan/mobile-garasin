@@ -40,9 +40,27 @@ class ApiHistoryRepository implements HistoryRepository {
         : <ServiceHistory>[];
   }
 
-  // Penjualan (sales) is not part of the transaksi service endpoint yet.
   @override
-  Future<List<SaleHistory>> sales() async => const [];
+  Future<List<SaleHistory>> sales() async {
+    final res = await _dio.get('/api/penjualan', queryParameters: {
+      'status': '',
+      'page': 1,
+      'perPage': 50,
+    });
+    final body = _asMap(res.data);
+    if (res.statusCode != 200 || body['status'] != true) {
+      throw HistoryException(_message(body, 'Gagal mengambil riwayat penjualan'));
+    }
+    // PaginationResponse: { data: [...], currentPage, totalItems, ... }
+    final data = _asMap(body['data']);
+    final items = data['data'];
+    return items is List
+        ? items
+            .whereType<Map>()
+            .map((e) => SaleHistory.fromJson(e.cast<String, dynamic>()))
+            .toList()
+        : <SaleHistory>[];
+  }
 
   // ---------------------------------------------------------------------------
 

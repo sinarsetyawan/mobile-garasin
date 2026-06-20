@@ -73,7 +73,6 @@ class SessionNotifier extends Notifier<SessionState> {
   SessionState build() => const SessionState();
 
   AuthRepository get _authRepo => ref.read(authRepositoryProvider);
-  BiometricService get _biometric => ref.read(biometricServiceProvider);
 
   Future<LoginResult> login(String identifier, String password) async {
     final result = await _authRepo.login(identifier, password);
@@ -93,7 +92,9 @@ class SessionNotifier extends Notifier<SessionState> {
 
   Future<void> logout() async {
     await _authRepo.logout();
-    await _biometric.clearCredentials();
+    // Biometric credentials sengaja TIDAK dihapus di sini agar ikon fingerprint
+    // tetap muncul di login screen setelah logout. Kredensial hanya dihapus saat
+    // user menonaktifkan biometrik dari Settings (clearCredentials di sana).
     state = const SessionState();
   }
 

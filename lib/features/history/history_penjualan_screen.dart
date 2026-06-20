@@ -8,6 +8,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/skeleton.dart';
+import '../../core/widgets/status_chip.dart';
 import '../../data/models/models.dart';
 import '../../providers/app_providers.dart';
 
@@ -69,19 +70,47 @@ class _SaleCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Text(sale.tenantNama,
-              style: const TextStyle(
-                  color: AppColors.textSecondary, fontSize: 12.5)),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  sale.pelangganNama.isNotEmpty
+                      ? sale.pelangganNama
+                      : sale.tenantNama,
+                  style: const TextStyle(
+                      color: AppColors.textSecondary, fontSize: 12.5),
+                ),
+              ),
+              if (sale.statusPembayaran.isNotEmpty)
+                StatusChip(
+                  label: paymentStatusLabel(sale.statusPembayaran),
+                  color: paymentStatusColor(sale.statusPembayaran),
+                  dense: true,
+                ),
+            ],
+          ),
           const SizedBox(height: 4),
           Text('${sale.items.length} item',
               style: const TextStyle(fontSize: 12.5)),
           const Divider(height: 20),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              const Text('Total Transaksi',
-                  style: TextStyle(
-                      color: AppColors.textSecondary, fontSize: 12.5)),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Total Transaksi',
+                      style: TextStyle(
+                          color: AppColors.textSecondary, fontSize: 12.5)),
+                  if (sale.metodeBayar.isNotEmpty)
+                    Text(sale.metodeBayar.toUpperCase(),
+                        style: const TextStyle(
+                            color: AppColors.textMuted,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 10.5)),
+                ],
+              ),
               Text(Formatters.rupiah(sale.total),
                   style: const TextStyle(
                       fontWeight: FontWeight.w700,

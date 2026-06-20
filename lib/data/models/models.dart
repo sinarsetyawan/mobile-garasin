@@ -166,17 +166,22 @@ BookingStatus serviceStatusFromServis(String? raw) =>
       _ => BookingStatus.booked,
     };
 
-/// Human label for the transaksi `status_pembayaran` string (lunas/belum_lunas).
+/// Human label for the transaksi `status_pembayaran` string
+/// (lunas/belum_lunas/draft/batal).
 String paymentStatusLabel(String? raw) => switch (raw?.toLowerCase()) {
       'lunas' => 'Lunas',
       'belum_lunas' => 'Belum Lunas',
       'belum lunas' => 'Belum Lunas',
+      'draft' => 'Draft',
+      'batal' => 'Batal',
       _ => '-',
     };
 
-/// Color for a payment status: green when settled, amber when outstanding.
+/// Color for a payment status: green when settled, red when cancelled,
+/// amber when outstanding/draft.
 Color paymentStatusColor(String? raw) => switch (raw?.toLowerCase()) {
       'lunas' => AppColors.success,
+      'batal' => AppColors.danger,
       _ => AppColors.warning,
     };
 
@@ -466,12 +471,38 @@ class ServiceHistory {
 
 class SaleItem {
   final String nama;
+  final String? kodeBarang;
   final int qty;
+
+  /// Harga satuan (snapshot saat transaksi).
   final double harga;
 
-  const SaleItem({required this.nama, required this.qty, required this.harga});
+  /// Total baris (snapshot); fallback ke `qty * harga` jika tidak dikirim.
+  final double? totalHarga;
 
-  double get total => qty * harga;
+  const SaleItem({
+    required this.nama,
+    this.kodeBarang,
+    required this.qty,
+    required this.harga,
+    this.totalHarga,
+  });
+
+  double get total => totalHarga ?? qty * harga;
+
+  factory SaleItem.fromJson(Map<String, dynamic> json) => SaleItem(
+        nama: (json['namaBarangSnapshot'] ?? json['nama'] ?? '') as String,
+        kodeBarang: (json['kodeBarang'] as String?)?.isEmpty ?? true
+            ? null
+            : json['kodeBarang'] as String,
+        qty: (json['jumlah'] as num?)?.toInt() ??
+            (json['qty'] as num?)?.toInt() ??
+            1,
+        harga: (json['hargaBarangSnapshot'] as num?)?.toDouble() ??
+            (json['harga'] as num?)?.toDouble() ??
+            0,
+        totalHarga: (json['totalHarga'] as num?)?.toDouble(),
+      );
 }
 
 class SaleHistory {
@@ -480,7 +511,34 @@ class SaleHistory {
   final DateTime tanggal;
   final String tenantNama;
   final List<SaleItem> items;
+
+  /// Total tampil = finalTotal bila tersedia, jika tidak totalPenjualan.
   final double total;
+
+  // Pelanggan
+  final String pelangganNama;
+  final String pelangganHp;
+  final String pelangganEmail;
+  final String pelangganAlamat;
+
+  // Finansial
+  final double subtotal;
+  final double diskonPersen;
+  final double diskon;
+  final String promoNama;
+  final double nominalPromo;
+  final double pajakPersen;
+  final double nilaiPajak;
+  final double feePlatform;
+  final double pembulatan;
+  final double finalTotal;
+
+  // Pembayaran
+  final String metodeBayar;
+  final double nominalDiterima;
+  final double kembalian;
+  final String statusPembayaran;
+  final String keterangan;
 
   const SaleHistory({
     required this.id,
@@ -489,7 +547,67 @@ class SaleHistory {
     required this.tenantNama,
     required this.items,
     required this.total,
+    this.pelangganNama = '',
+    this.pelangganHp = '',
+    this.pelangganEmail = '',
+    this.pelangganAlamat = '',
+    this.subtotal = 0,
+    this.diskonPersen = 0,
+    this.diskon = 0,
+    this.promoNama = '',
+    this.nominalPromo = 0,
+    this.pajakPersen = 0,
+    this.nilaiPajak = 0,
+    this.feePlatform = 0,
+    this.pembulatan = 0,
+    this.finalTotal = 0,
+    this.metodeBayar = '',
+    this.nominalDiterima = 0,
+    this.kembalian = 0,
+    this.statusPembayaran = '',
+    this.keterangan = '',
   });
+
+  factory SaleHistory.fromJson(Map<String, dynamic> json) {
+    double money(dynamic v) => (v as num?)?.toDouble() ?? 0;
+    final raw = json['details'];
+    final items = raw is List
+        ? raw
+            .whereType<Map>()
+            .map((e) => SaleItem.fromJson(e.cast<String, dynamic>()))
+            .toList()
+        : <SaleItem>[];
+    final totalPenjualan = money(json['totalPenjualan']);
+    final finalTotal = money(json['finalTotal']);
+    final tanggalStr = json['tanggalBayar'] ?? json['createdAt'] ?? '';
+    return SaleHistory(
+      id: '${json['id'] ?? ''}',
+      noFaktur: (json['noFaktur'] ?? '') as String,
+      tanggal: DateTime.tryParse('$tanggalStr')?.toLocal() ?? DateTime.now(),
+      tenantNama: (json['tenantNama'] ?? '') as String,
+      items: items,
+      total: finalTotal > 0 ? finalTotal : totalPenjualan,
+      pelangganNama: (json['pelangganNama'] ?? '') as String,
+      pelangganHp: (json['pelangganHp'] ?? '') as String,
+      pelangganEmail: (json['pelangganEmail'] ?? '') as String,
+      pelangganAlamat: (json['pelangganAlamat'] ?? '') as String,
+      subtotal: money(json['subtotalPenjualan']),
+      diskonPersen: money(json['diskonPersen']),
+      diskon: money(json['diskon']),
+      promoNama: (json['promoNama'] ?? '') as String,
+      nominalPromo: money(json['nominalPromo']),
+      pajakPersen: money(json['pajakPersen']),
+      nilaiPajak: money(json['nilaiPajak']),
+      feePlatform: money(json['feePlatform']),
+      pembulatan: money(json['pembulatan']),
+      finalTotal: finalTotal,
+      metodeBayar: (json['metodeBayar'] ?? '') as String,
+      nominalDiterima: money(json['nominalDiterima']),
+      kembalian: money(json['kembalian']),
+      statusPembayaran: (json['statusPembayaran'] ?? '') as String,
+      keterangan: (json['keterangan'] ?? '') as String,
+    );
+  }
 }
 
 enum ReminderStatus { aman, segera, terlambat }

@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 
 import '../../core/network/api_client.dart';
 import '../models/models.dart';
@@ -40,9 +39,6 @@ class ApiAuthRepository implements AuthRepository {
       access: data['access_token'] as String?,
       refresh: data['refresh_token'] as String?,
     );
-    // TEMP diagnostic — remove after confirming the 401 fix.
-    debugPrint(
-        '[auth] login saved token len=${_tokenStore.accessToken?.length}');
 
     final user = _asMap(data['data']);
     final customer = _customerFromUser(user);
