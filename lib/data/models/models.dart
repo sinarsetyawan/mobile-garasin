@@ -166,6 +166,20 @@ BookingStatus serviceStatusFromServis(String? raw) =>
       _ => BookingStatus.booked,
     };
 
+/// Human label for the transaksi `status_pembayaran` string (lunas/belum_lunas).
+String paymentStatusLabel(String? raw) => switch (raw?.toLowerCase()) {
+      'lunas' => 'Lunas',
+      'belum_lunas' => 'Belum Lunas',
+      'belum lunas' => 'Belum Lunas',
+      _ => '-',
+    };
+
+/// Color for a payment status: green when settled, amber when outstanding.
+Color paymentStatusColor(String? raw) => switch (raw?.toLowerCase()) {
+      'lunas' => AppColors.success,
+      _ => AppColors.warning,
+    };
+
 /// A bengkel (cabang) the customer can book at.
 class Bengkel {
   final String id;
@@ -317,6 +331,9 @@ class ServiceItem {
   final int qty;
   final bool isSparepart;
 
+  /// Jasa-only detail: the mechanic who handled this service line. Null for sparepart.
+  final String? mekanik;
+
   /// Goods-only detail (sparepart): unit code & unit of measure. Null for jasa.
   final String? kodeBarang;
   final String? satuan;
@@ -326,6 +343,7 @@ class ServiceItem {
     required this.harga,
     this.qty = 1,
     this.isSparepart = false,
+    this.mekanik,
     this.kodeBarang,
     this.satuan,
   });
@@ -337,6 +355,9 @@ class ServiceItem {
         harga: (json['harga'] as num?)?.toDouble() ?? 0,
         qty: (json['qty'] as num?)?.toInt() ?? 1,
         isSparepart: json['isSparepart'] == true,
+        mekanik: (json['mekanik'] as String?)?.isEmpty ?? true
+            ? null
+            : json['mekanik'] as String,
         kodeBarang: (json['kodeBarang'] as String?)?.isEmpty ?? true
             ? null
             : json['kodeBarang'] as String,
@@ -351,13 +372,25 @@ class ServiceHistory {
   final String kodeTransaksi;
   final DateTime tanggal;
   final String tenantNama;
+  final String namaCabang;
   final Vehicle vehicle;
   final String mekanik;
+  final String namaKasir;
   final int kmServis;
+  final String keluhan;
   final List<ServiceItem> jasa;
   final List<ServiceItem> sparepart;
+  final double subtotalLayanan;
+  final double subtotalBarang;
+  final double diskon;
+  final double pajak;
+  final double feePlatform;
   final double total;
+  final String metodeBayar;
+  final double nominalDiterima;
+  final double kembalian;
   final BookingStatus status;
+  final String statusPembayaran;
   final List<String> fotoUrls;
 
   const ServiceHistory({
@@ -365,13 +398,25 @@ class ServiceHistory {
     required this.kodeTransaksi,
     required this.tanggal,
     required this.tenantNama,
+    this.namaCabang = '',
     required this.vehicle,
     required this.mekanik,
+    this.namaKasir = '',
     required this.kmServis,
+    this.keluhan = '',
     required this.jasa,
     required this.sparepart,
+    this.subtotalLayanan = 0,
+    this.subtotalBarang = 0,
+    this.diskon = 0,
+    this.pajak = 0,
+    this.feePlatform = 0,
     required this.total,
+    this.metodeBayar = '',
+    this.nominalDiterima = 0,
+    this.kembalian = 0,
     required this.status,
+    this.statusPembayaran = '',
     this.fotoUrls = const [],
   });
 
@@ -382,6 +427,7 @@ class ServiceHistory {
             .map((e) => ServiceItem.fromJson(e.cast<String, dynamic>()))
             .toList()
         : <ServiceItem>[];
+    double money(dynamic v) => (v as num?)?.toDouble() ?? 0;
     final vehicle = json['vehicle'];
     return ServiceHistory(
       id: '${json['id'] ?? ''}',
@@ -389,16 +435,28 @@ class ServiceHistory {
       tanggal: DateTime.tryParse('${json['tanggal'] ?? ''}')?.toLocal() ??
           DateTime.now(),
       tenantNama: (json['tenantNama'] ?? '') as String,
+      namaCabang: (json['namaCabang'] ?? '') as String,
       vehicle: Vehicle.fromJson(
           vehicle is Map ? vehicle.cast<String, dynamic>() : const {}),
       mekanik: (json['mekanik'] as String?)?.isEmpty ?? true
           ? '-'
           : json['mekanik'] as String,
+      namaKasir: (json['namaKasir'] ?? '') as String,
       kmServis: (json['kmServis'] as num?)?.toInt() ?? 0,
+      keluhan: (json['keluhan'] ?? '') as String,
       jasa: items(json['jasa']),
       sparepart: items(json['sparepart']),
-      total: (json['total'] as num?)?.toDouble() ?? 0,
+      subtotalLayanan: money(json['subtotalLayanan']),
+      subtotalBarang: money(json['subtotalBarang']),
+      diskon: money(json['diskon']),
+      pajak: money(json['pajak']),
+      feePlatform: money(json['feePlatform']),
+      total: money(json['total']),
+      metodeBayar: (json['metodeBayar'] ?? '') as String,
+      nominalDiterima: money(json['nominalDiterima']),
+      kembalian: money(json['kembalian']),
       status: serviceStatusFromServis(json['statusServis'] as String?),
+      statusPembayaran: (json['statusPembayaran'] ?? '') as String,
       fotoUrls: (json['fotoUrls'] is List)
           ? (json['fotoUrls'] as List).whereType<String>().toList()
           : const [],

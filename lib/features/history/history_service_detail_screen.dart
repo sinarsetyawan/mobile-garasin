@@ -34,15 +34,29 @@ class HistoryServiceDetailScreen extends StatelessWidget {
                       color: statusColor(history.status.label),
                       dense: true,
                     ),
+                    if (history.statusPembayaran.isNotEmpty) ...[
+                      const SizedBox(width: 6),
+                      StatusChip(
+                        label: paymentStatusLabel(history.statusPembayaran),
+                        color: paymentStatusColor(history.statusPembayaran),
+                        dense: true,
+                      ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 12),
-                _info('Tanggal', Formatters.dateFull(history.tanggal)),
-                _info('Bengkel', history.tenantNama),
+                _info('Tanggal',
+                    '${Formatters.dateFull(history.tanggal)} • ${Formatters.time(history.tanggal)}'),
+                _info('Tenant', history.tenantNama),
+                if (history.namaCabang.isNotEmpty)
+                  _info('Cabang', history.namaCabang),
                 _info('Kendaraan',
                     '${history.vehicle.label} (${history.vehicle.platNomor})'),
-                _info('Mekanik', history.mekanik),
                 _info('KM Kendaraan', Formatters.km(history.kmServis)),
+                if (history.namaKasir.isNotEmpty)
+                  _info('Kasir', history.namaKasir),
+                if (history.keluhan.isNotEmpty)
+                  _info('Keluhan', history.keluhan),
               ],
             ),
           ),
@@ -59,12 +73,34 @@ class HistoryServiceDetailScreen extends StatelessWidget {
             _photoSection(),
           ],
           const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(18),
-            ),
+          _paymentSection(),
+        ],
+      ),
+    );
+  }
+
+  /// Rincian pembayaran: subtotal jasa/barang, diskon, pajak, fee platform,
+  /// total, lalu metode bayar + nominal masuk + kembalian.
+  Widget _paymentSection() {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        children: [
+          if (history.subtotalLayanan > 0)
+            _amountRow('Subtotal Jasa', history.subtotalLayanan),
+          if (history.subtotalBarang > 0)
+            _amountRow('Subtotal Barang', history.subtotalBarang),
+          if (history.diskon > 0)
+            _amountRow('Diskon', -history.diskon),
+          if (history.pajak > 0) _amountRow('Pajak', history.pajak),
+          if (history.feePlatform > 0)
+            _amountRow('Fee Platform', history.feePlatform),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -81,10 +117,39 @@ class HistoryServiceDetailScreen extends StatelessWidget {
               ],
             ),
           ),
+          if (history.metodeBayar.isNotEmpty ||
+              history.nominalDiterima > 0) ...[
+            const Divider(height: 8),
+            const SizedBox(height: 8),
+            if (history.metodeBayar.isNotEmpty)
+              _amountRowText('Metode Bayar', history.metodeBayar),
+            if (history.nominalDiterima > 0)
+              _amountRow('Nominal Masuk', history.nominalDiterima),
+            if (history.nominalDiterima > 0)
+              _amountRow('Kembalian', history.kembalian),
+          ],
         ],
       ),
     );
   }
+
+  Widget _amountRow(String label, double value) =>
+      _amountRowText(label, Formatters.rupiah(value));
+
+  Widget _amountRowText(String label, String value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label,
+                style: const TextStyle(
+                    color: AppColors.textSecondary, fontSize: 13)),
+            Text(value,
+                style: const TextStyle(
+                    fontWeight: FontWeight.w600, fontSize: 13.5)),
+          ],
+        ),
+      );
 
   Widget _info(String label, String value) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
@@ -133,6 +198,11 @@ class HistoryServiceDetailScreen extends StatelessWidget {
                       children: [
                         Text(it.nama,
                             style: const TextStyle(fontSize: 13.5)),
+                        if (it.mekanik != null)
+                          Text('Mekanik: ${it.mekanik}',
+                              style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 11.5)),
                         if (it.kodeBarang != null)
                           Text(it.kodeBarang!,
                               style: const TextStyle(
