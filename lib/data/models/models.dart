@@ -620,22 +620,83 @@ extension ReminderStatusX on ReminderStatus {
       };
 }
 
+/// A service reminder for a single replaced component (one transaksi_barang
+/// row with status_reminder = OPEN). The lifecycle [statusReminder] is
+/// OPEN/DONE/DISMISS; [severity] (Aman/Segera/Terlambat) is derived for display.
 class Reminder {
   final String id;
+  final String namaBarang;
+  final String? kodeBarang;
   final Vehicle vehicle;
-  final int kmTerakhir;
-  final DateTime jadwalBerikutnya;
-  final ReminderStatus status;
-  final String catatan;
+  final int? kmService;
+  final int? kmReminder;
+  final int? kmTerakhir;
+  final DateTime? tanggalService;
+  final DateTime? tanggalReminder;
+  final int? intervalKm;
+  final int? intervalBulan;
+  final String statusReminder;
 
   const Reminder({
     required this.id,
+    required this.namaBarang,
+    this.kodeBarang,
     required this.vehicle,
-    required this.kmTerakhir,
-    required this.jadwalBerikutnya,
-    required this.status,
-    required this.catatan,
+    this.kmService,
+    this.kmReminder,
+    this.kmTerakhir,
+    this.tanggalService,
+    this.tanggalReminder,
+    this.intervalKm,
+    this.intervalBulan,
+    this.statusReminder = 'OPEN',
   });
+
+  /// Sisa KM hingga jatuh tempo (negatif = sudah terlewat). Null bila data KM
+  /// tidak lengkap.
+  int? get sisaKm => (kmReminder != null && kmTerakhir != null)
+      ? kmReminder! - kmTerakhir!
+      : null;
+
+  /// Display severity derived from KM and due date.
+  ReminderStatus get severity {
+    final now = DateTime.now();
+    final overdueKm = kmReminder != null && kmTerakhir != null && kmTerakhir! >= kmReminder!;
+    final overdueDate = tanggalReminder != null && !now.isBefore(tanggalReminder!);
+    if (overdueKm || overdueDate) return ReminderStatus.terlambat;
+
+    final soonKm = sisaKm != null && sisaKm! <= 500;
+    final soonDate =
+        tanggalReminder != null && tanggalReminder!.difference(now).inDays <= 14;
+    if (soonKm || soonDate) return ReminderStatus.segera;
+    return ReminderStatus.aman;
+  }
+
+  factory Reminder.fromJson(Map<String, dynamic> json) {
+    int? toInt(dynamic v) => (v as num?)?.toInt();
+    DateTime? toDate(dynamic v) =>
+        (v is String && v.isNotEmpty) ? DateTime.tryParse(v) : null;
+
+    final vehicleJson = json['vehicle'] ?? json['kendaraan'];
+    return Reminder(
+      id: '${json['id'] ?? ''}',
+      namaBarang: (json['namaBarang'] ?? json['nama_barang'] ?? '') as String,
+      kodeBarang: (json['kodeBarang'] ?? json['kode_barang']) as String?,
+      vehicle: vehicleJson is Map
+          ? Vehicle.fromJson(vehicleJson.cast<String, dynamic>())
+          : const Vehicle(
+              id: '', platNomor: '', merk: '', tipe: '', tahun: 0, kmTerakhir: 0),
+      kmService: toInt(json['kmService'] ?? json['km_service']),
+      kmReminder: toInt(json['kmReminder'] ?? json['km_reminder']),
+      kmTerakhir: toInt(json['kmTerakhir'] ?? json['km_terakhir']),
+      tanggalService: toDate(json['tanggalService'] ?? json['tanggal_service']),
+      tanggalReminder: toDate(json['tanggalReminder'] ?? json['tanggal_reminder']),
+      intervalKm: toInt(json['intervalKm'] ?? json['interval_km']),
+      intervalBulan: toInt(json['intervalBulan'] ?? json['interval_bulan']),
+      statusReminder:
+          (json['statusReminder'] ?? json['status_reminder'] ?? 'OPEN') as String,
+    );
+  }
 }
 
 enum NotifCategory { booking, service, reminder, promo, pembayaran }

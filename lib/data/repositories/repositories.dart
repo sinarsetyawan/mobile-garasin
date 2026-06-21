@@ -178,6 +178,12 @@ class MockHistoryRepository implements HistoryRepository {
 
 abstract class ReminderRepository {
   Future<List<Reminder>> list();
+
+  /// Tandai reminder selesai (barang sudah diganti) → status DONE.
+  Future<void> markDone(String id);
+
+  /// Abaikan reminder (ditangani di luar bengkel) → status DISMISS.
+  Future<void> dismiss(String id);
 }
 
 class MockReminderRepository implements ReminderRepository {
@@ -185,6 +191,16 @@ class MockReminderRepository implements ReminderRepository {
   Future<List<Reminder>> list() async {
     await Future.delayed(_delay);
     return MockData.reminders;
+  }
+
+  @override
+  Future<void> markDone(String id) async {
+    await Future.delayed(_delay);
+  }
+
+  @override
+  Future<void> dismiss(String id) async {
+    await Future.delayed(_delay);
   }
 }
 

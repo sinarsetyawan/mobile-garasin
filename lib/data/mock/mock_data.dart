@@ -158,19 +158,23 @@ class MockData {
   static final List<Reminder> reminders = [
     Reminder(
       id: 'r1',
+      namaBarang: 'Oli Mesin',
       vehicle: vehicles[0],
+      kmService: 45000,
+      kmReminder: 50000,
       kmTerakhir: 48250,
-      jadwalBerikutnya: DateTime.now().add(const Duration(days: 18)),
-      status: ReminderStatus.aman,
-      catatan: 'Servis berikutnya pada 50.000 km',
+      tanggalReminder: DateTime.now().add(const Duration(days: 18)),
+      intervalKm: 5000,
     ),
     Reminder(
       id: 'r2',
+      namaBarang: 'Filter Oli',
       vehicle: vehicles[1],
+      kmService: 2400,
+      kmReminder: 12500,
       kmTerakhir: 12400,
-      jadwalBerikutnya: DateTime.now().add(const Duration(days: 4)),
-      status: ReminderStatus.segera,
-      catatan: 'Ganti oli sudah mendekati jadwal',
+      tanggalReminder: DateTime.now().add(const Duration(days: 4)),
+      intervalKm: 10000,
     ),
   ];
 

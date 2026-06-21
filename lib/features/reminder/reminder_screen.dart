@@ -29,11 +29,14 @@ class ReminderScreen extends ConsumerWidget {
               icon: Icons.notifications_active_outlined,
             );
           }
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: list.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 14),
-            itemBuilder: (_, i) => _ReminderCard(reminder: list[i]),
+          return RefreshIndicator(
+            onRefresh: () async => ref.invalidate(remindersProvider),
+            child: ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: list.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 14),
+              itemBuilder: (_, i) => _ReminderCard(reminder: list[i]),
+            ),
           );
         },
       ),
@@ -41,18 +44,50 @@ class ReminderScreen extends ConsumerWidget {
   }
 }
 
-class _ReminderCard extends StatelessWidget {
+class _ReminderCard extends ConsumerStatefulWidget {
   const _ReminderCard({required this.reminder});
   final Reminder reminder;
 
   @override
+  ConsumerState<_ReminderCard> createState() => _ReminderCardState();
+}
+
+class _ReminderCardState extends ConsumerState<_ReminderCard> {
+  bool _busy = false;
+
+  Future<void> _act(Future<void> Function(String id) action, String okMsg) async {
+    setState(() => _busy = true);
+    try {
+      await action(widget.reminder.id);
+      ref.invalidate(remindersProvider);
+      if (!mounted) return;
+      _snack(okMsg, AppColors.success);
+    } catch (e) {
+      if (!mounted) return;
+      _snack('$e', AppColors.danger);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _snack(String msg, Color color) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(msg), backgroundColor: color),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final color = statusColor(reminder.status.label);
-    final icon = switch (reminder.status) {
+    final reminder = widget.reminder;
+    final repo = ref.read(reminderRepositoryProvider);
+    final color = statusColor(reminder.severity.label);
+    final icon = switch (reminder.severity) {
       ReminderStatus.aman => Icons.check_circle,
       ReminderStatus.segera => Icons.warning_amber_rounded,
       ReminderStatus.terlambat => Icons.error,
     };
+    final sisaKm = reminder.sisaKm;
+
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -65,30 +100,47 @@ class _ReminderCard extends StatelessWidget {
                   color: color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(Icons.directions_car_filled, color: color),
+                child: Icon(Icons.build_circle_outlined, color: color),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(reminder.vehicle.label,
+                    Text(reminder.namaBarang,
                         style: const TextStyle(
                             fontWeight: FontWeight.w700, fontSize: 15)),
-                    Text(reminder.vehicle.platNomor,
+                    Text('${reminder.vehicle.label} • ${reminder.vehicle.platNomor}',
                         style: const TextStyle(
                             color: AppColors.textSecondary, fontSize: 12.5)),
                   ],
                 ),
               ),
-              StatusChip(label: reminder.status.label, color: color, icon: icon),
+              StatusChip(label: reminder.severity.label, color: color, icon: icon),
             ],
           ),
           const Divider(height: 22),
-          _row(Icons.speed, 'KM Terakhir', Formatters.km(reminder.kmTerakhir)),
-          const SizedBox(height: 8),
-          _row(Icons.event, 'Jadwal Berikutnya',
-              Formatters.date(reminder.jadwalBerikutnya)),
+          if (reminder.kodeBarang != null && reminder.kodeBarang!.isNotEmpty) ...[
+            _row(Icons.qr_code_2, 'Kode Barang', reminder.kodeBarang!),
+            const SizedBox(height: 8),
+          ],
+          if (reminder.kmService != null)
+            _row(Icons.speed, 'KM Service', Formatters.km(reminder.kmService!)),
+          if (reminder.kmReminder != null) ...[
+            const SizedBox(height: 8),
+            _row(Icons.flag_outlined, 'Target Ganti',
+                Formatters.km(reminder.kmReminder!)),
+          ],
+          if (reminder.tanggalService != null) ...[
+            const SizedBox(height: 8),
+            _row(Icons.build_outlined, 'Tanggal Service',
+                Formatters.date(reminder.tanggalService!)),
+          ],
+          if (reminder.tanggalReminder != null) ...[
+            const SizedBox(height: 8),
+            _row(Icons.event, 'Jadwal Berikutnya',
+                Formatters.date(reminder.tanggalReminder!)),
+          ],
           const SizedBox(height: 10),
           Container(
             width: double.infinity,
@@ -97,12 +149,51 @@ class _ReminderCard extends StatelessWidget {
               color: color.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Text(reminder.catatan,
+            child: Text(_catatan(reminder, sisaKm),
                 style: TextStyle(color: color, fontSize: 12.5)),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _busy ? null : () => _act(repo.dismiss, 'Reminder diabaikan'),
+                  icon: const Icon(Icons.notifications_off_outlined, size: 18),
+                  label: const Text('Abaikan'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _busy ? null : () => _act(repo.markDone, 'Reminder ditandai selesai'),
+                  icon: _busy
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.check, size: 18),
+                  label: const Text('Sudah Diganti'),
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
+  }
+
+  String _catatan(Reminder r, int? sisaKm) {
+    if (r.severity == ReminderStatus.terlambat) {
+      if (sisaKm != null && sisaKm < 0) {
+        return 'Terlambat ${Formatters.km(-sisaKm)} — segera lakukan penggantian.';
+      }
+      return 'Sudah jatuh tempo — segera lakukan penggantian.';
+    }
+    if (sisaKm != null) {
+      return 'Penggantian berikutnya ${Formatters.km(sisaKm)} lagi.';
+    }
+    return 'Pengingat penggantian ${r.namaBarang}.';
   }
 
   Widget _row(IconData icon, String label, String value) => Row(
