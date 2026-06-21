@@ -107,6 +107,31 @@ class _TicketCard extends StatelessWidget {
           Text(antrian.tenantNama,
               style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.9), fontSize: 13)),
+          if (antrian.status == AntrianStatus.calling &&
+              antrian.nomorLoket != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.meeting_room_outlined,
+                      color: Colors.white, size: 16),
+                  const SizedBox(width: 6),
+                  Text('Silakan ke Loket ${antrian.nomorLoket}',
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14)),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 18),
           Row(
             children: [

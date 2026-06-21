@@ -60,6 +60,7 @@ class ApiAntrianRepository implements AntrianRepository {
       posisi: (d['posisi'] as num?)?.toInt() ?? 0,
       estimasiMenit: (d['estimasiMenit'] as num?)?.toInt() ?? 0,
       tanggal: DateTime.tryParse((d['tanggal'] as String?) ?? ''),
+      nomorLoket: (d['nomorLoket'] as num?)?.toInt(),
     );
   }
 

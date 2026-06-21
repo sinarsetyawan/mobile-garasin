@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../data/models/models.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/skeleton.dart';
@@ -16,14 +17,14 @@ class MyVehiclesScreen extends ConsumerWidget {
     final vehicles = ref.watch(vehiclesProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Kendaraan Saya')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {},
-        backgroundColor: AppColors.primary,
-        icon: const Icon(Icons.add, color: Colors.white),
-        label: const Text('Tambah', style: TextStyle(color: Colors.white)),
-      ),
+      // floatingActionButton: FloatingActionButton.extended(
+      //   onPressed: () {},
+      //   backgroundColor: AppColors.primary,
+      //   icon: const Icon(Icons.add, color: Colors.white),
+      //   label: const Text('Tambah cr', style: TextStyle(color: Colors.white)),
+      // ),
       body: vehicles.when(
-        loading: () => const SkeletonList(itemHeight: 110),
+        loading: () => const SkeletonList(itemHeight: 230),
         error: (e, _) => Center(child: Text('$e')),
         data: (list) {
           if (list.isEmpty) {
@@ -36,50 +37,92 @@ class MyVehiclesScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             itemCount: list.length,
             separatorBuilder: (_, _) => const SizedBox(height: 14),
-            itemBuilder: (_, i) {
-              final v = list[i];
-              return GlassCard(
-                child: Row(
-                  children: [
-                    Container(
-                      width: 54,
-                      height: 54,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Icon(Icons.directions_car_filled,
-                          color: AppColors.primary),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(v.label,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 15)),
-                          const SizedBox(height: 4),
-                          Text(
-                              '${v.platNomor} • ${v.tahun} • ${Formatters.km(v.kmTerakhir)}',
-                              style: const TextStyle(
-                                  color: AppColors.textSecondary,
-                                  fontSize: 12.5)),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () {},
-                      icon: const Icon(Icons.more_vert,
-                          color: AppColors.textMuted),
-                    ),
-                  ],
-                ),
-              );
-            },
+            itemBuilder: (_, i) => _VehicleCard(vehicle: list[i]),
           );
         },
+      ),
+    );
+  }
+}
+
+class _VehicleCard extends StatelessWidget {
+  const _VehicleCard({required this.vehicle});
+
+  final Vehicle vehicle;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = vehicle;
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header: ikon + judul + plat + aksi
+          Row(
+            children: [
+              Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(Icons.directions_car_filled,
+                    color: AppColors.primary),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(v.label,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w700, fontSize: 15)),
+                    const SizedBox(height: 4),
+                    Text(v.platNomor,
+                        style: const TextStyle(
+                            color: AppColors.textSecondary, fontSize: 12.5)),
+                  ],
+                ),
+              ),
+              IconButton(
+                onPressed: () {},
+                icon: const Icon(Icons.more_vert, color: AppColors.textMuted),
+              ),
+            ],
+          ),
+          const Divider(height: 20),
+          // Detail lengkap (sesuai kendaraan.go)
+          _infoRow('Merk', v.merk),
+          _infoRow('Tipe', v.tipe),
+          _infoRow('Nomor Polisi', v.platNomor),
+          _infoRow('Tahun', '${v.tahun}'),
+          _infoRow('Kilometer Terakhir', Formatters.km(v.kmTerakhir)),
+          if (v.createdAt != null)
+            _infoRow('Ditambahkan', Formatters.date(v.createdAt!)),
+        ],
+      ),
+    );
+  }
+
+  Widget _infoRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 110,
+            child: Text(label,
+                style: const TextStyle(
+                    color: AppColors.textSecondary, fontSize: 12.5)),
+          ),
+          Expanded(
+            child: Text(value,
+                style: const TextStyle(
+                    fontWeight: FontWeight.w600, fontSize: 12.5)),
+          ),
+        ],
       ),
     );
   }

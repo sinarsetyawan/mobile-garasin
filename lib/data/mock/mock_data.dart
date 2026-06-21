@@ -47,6 +47,7 @@ class MockData {
       tipe: 'Avanza Veloz',
       tahun: 2021,
       kmTerakhir: 48250,
+      createdAt: DateTime(2024, 1, 12),
     ),
     Vehicle(
       id: 'v2',
@@ -55,6 +56,7 @@ class MockData {
       tipe: 'Vario 160',
       tahun: 2023,
       kmTerakhir: 12400,
+      createdAt: DateTime(2024, 6, 3),
     ),
   ];
 

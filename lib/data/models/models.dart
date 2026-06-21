@@ -68,6 +68,7 @@ class Vehicle {
   final int tahun;
   final int kmTerakhir;
   final String? fotoUrl;
+  final DateTime? createdAt;
 
   const Vehicle({
     required this.id,
@@ -77,6 +78,7 @@ class Vehicle {
     required this.tahun,
     required this.kmTerakhir,
     this.fotoUrl,
+    this.createdAt,
   });
 
   String get label => '$merk $tipe';
@@ -93,6 +95,10 @@ class Vehicle {
         fotoUrl: (json['fotoUrl'] as String?)?.isEmpty ?? true
             ? null
             : json['fotoUrl'] as String,
+        createdAt: (json['createdAt'] ?? json['created_at']) is String
+            ? DateTime.tryParse(
+                (json['createdAt'] ?? json['created_at']) as String)
+            : null,
       );
 }
 
@@ -318,6 +324,7 @@ class Antrian {
   final int posisi; // antrian di depan
   final int estimasiMenit;
   final DateTime? tanggal;
+  final int? nomorLoket; // diisi saat status CALLING
 
   const Antrian({
     required this.id,
@@ -327,6 +334,7 @@ class Antrian {
     required this.posisi,
     required this.estimasiMenit,
     this.tanggal,
+    this.nomorLoket,
   });
 }
 
