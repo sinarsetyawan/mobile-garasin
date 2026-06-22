@@ -12,11 +12,10 @@ class MainShell extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
 
   static const _items = [
-    (_NavItem(icon: Icons.home_rounded, label: 'Home')),
-    (_NavItem(icon: Icons.calendar_month_rounded, label: 'Booking')),
-    (_NavItem(icon: Icons.confirmation_num_rounded, label: 'Antrian')),
-    (_NavItem(icon: Icons.chat_bubble_rounded, label: 'Pesan')),
-    (_NavItem(icon: Icons.person_rounded, label: 'Profil')),
+    (_NavItem(icon: Icons.home_rounded, label: 'Home', branchIndex: 0)),
+    (_NavItem(icon: Icons.calendar_month_rounded, label: 'Booking', branchIndex: 1)),
+    (_NavItem(icon: Icons.confirmation_num_rounded, label: 'Antrian', branchIndex: 2)),
+    (_NavItem(icon: Icons.person_rounded, label: 'Profil', branchIndex: 4)),
   ];
 
   /// Refetch the tapped tab's data so a kept-alive (indexedStack) branch still
@@ -32,8 +31,8 @@ class MainShell extends ConsumerWidget {
         ref.invalidate(bookingListProvider(BookingGroup.riwayat));
       case 2: // Antrian
         ref.invalidate(antrianProvider);
-      case 3: // Pesan / Chat
-        ref.invalidate(chatThreadsProvider);
+      case 3: // Informasi Cabang
+        ref.invalidate(bengkelProvider);
       // case 4 (Profil): no API-backed data to refetch.
     }
   }
@@ -69,11 +68,11 @@ class MainShell extends ConsumerWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              for (var i = 0; i < _items.length; i++)
+              for (final item in _items)
                 _NavButton(
-                  item: _items[i],
-                  selected: navigationShell.currentIndex == i,
-                  onTap: () => _onTap(ref, i),
+                  item: item,
+                  selected: navigationShell.currentIndex == item.branchIndex,
+                  onTap: () => _onTap(ref, item.branchIndex),
                 ),
             ],
           ),
@@ -84,9 +83,18 @@ class MainShell extends ConsumerWidget {
 }
 
 class _NavItem {
-  const _NavItem({required this.icon, required this.label});
+  const _NavItem({
+    required this.icon,
+    required this.label,
+    required this.branchIndex,
+  });
   final IconData icon;
   final String label;
+
+  /// Index of the matching [StatefulShellBranch] in the router. Kept explicit
+  /// because the bottom nav shows fewer items than there are branches (the
+  /// Chat branch has no tab but is still reachable from Home).
+  final int branchIndex;
 }
 
 class _NavButton extends StatelessWidget {
@@ -102,43 +110,29 @@ class _NavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final color = selected ? AppColors.primary : AppColors.textMuted;
     return Expanded(
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-          padding: EdgeInsets.symmetric(horizontal: selected ? 14 : 0),
-          decoration: BoxDecoration(
-            color: selected
-                ? AppColors.primary.withValues(alpha: 0.12)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Row(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+          child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                item.icon,
-                size: 24,
-                color: selected ? AppColors.primary : AppColors.textMuted,
-              ),
-              if (selected) ...[
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    item.label,
-                    overflow: TextOverflow.clip,
-                    softWrap: false,
-                    style: const TextStyle(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 12.5,
-                    ),
-                  ),
+              Icon(item.icon, size: 24, color: color),
+              const SizedBox(height: 4),
+              Text(
+                item.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: color,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  fontSize: 11,
                 ),
-              ],
+              ),
             ],
           ),
         ),

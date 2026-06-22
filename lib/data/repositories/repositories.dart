@@ -235,38 +235,3 @@ class MockPromoRepository implements PromoRepository {
     return MockData.promos;
   }
 }
-
-// ---------------------------------------------------------------------------
-// Chat
-// ---------------------------------------------------------------------------
-
-abstract class ChatRepository {
-  Future<List<ChatThread>> threads();
-  Future<ChatThread?> thread(String id);
-  Future<ChatMessage> send(String threadId, String text);
-}
-
-class MockChatRepository implements ChatRepository {
-  @override
-  Future<List<ChatThread>> threads() async {
-    await Future.delayed(_delay);
-    return MockData.chats;
-  }
-
-  @override
-  Future<ChatThread?> thread(String id) async {
-    await Future.delayed(const Duration(milliseconds: 300));
-    return MockData.chats.where((c) => c.id == id).firstOrNull;
-  }
-
-  @override
-  Future<ChatMessage> send(String threadId, String text) async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    return ChatMessage(
-      id: 'm${DateTime.now().millisecondsSinceEpoch}',
-      sender: ChatSender.customer,
-      content: text,
-      time: DateTime.now(),
-    );
-  }
-}

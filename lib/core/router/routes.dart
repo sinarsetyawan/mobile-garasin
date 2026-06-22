@@ -12,13 +12,12 @@ class Routes {
   static const home = '/home';
   static const bookingList = '/booking';
   static const antrian = '/antrian';
-  static const chatList = '/chat';
+  static const cabangInfo = '/cabang';
   static const profile = '/profile';
 
   // Sub-routes
   static const antrianHistory = '/antrian/history';
   static const bookingCreate = '/booking/create';
-  static const chatDetail = '/chat/detail';
   static const notifications = '/notifications';
   static const reminder = '/reminder';
   static const historyService = '/history/service';

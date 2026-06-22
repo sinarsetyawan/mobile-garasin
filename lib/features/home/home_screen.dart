@@ -315,7 +315,7 @@ class _QuickMenu extends ConsumerWidget {
     Routes.historyService: (ref) => ref.invalidate(serviceHistoryProvider),
     Routes.historyPenjualan: (ref) => ref.invalidate(saleHistoryProvider),
     Routes.reminder: (ref) => ref.invalidate(remindersProvider),
-    Routes.chatList: (ref) => ref.invalidate(chatThreadsProvider),
+    Routes.cabangInfo: (ref) => ref.invalidate(bengkelProvider),
   };
 
   @override
@@ -326,7 +326,7 @@ class _QuickMenu extends ConsumerWidget {
       (Icons.history, 'Riwayat\nService', Routes.historyService),
       (Icons.receipt_long_outlined, 'Riwayat\nPembelian', Routes.historyPenjualan),
       (Icons.notifications_active_outlined, 'Reminder\nKendaraan', Routes.reminder),
-      (Icons.chat_outlined, 'Chat\nBengkel', Routes.chatList),
+      (Icons.store_mall_directory_outlined, 'Informasi\nCabang', Routes.cabangInfo),
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),

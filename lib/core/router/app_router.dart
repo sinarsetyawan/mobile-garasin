@@ -9,8 +9,7 @@ import '../../features/auth/login_screen.dart';
 import '../../features/auth/register_screen.dart';
 import '../../features/booking/booking_create_screen.dart';
 import '../../features/booking/booking_list_screen.dart';
-import '../../features/chat/chat_detail_screen.dart';
-import '../../features/chat/chat_list_screen.dart';
+import '../../features/cabang/cabang_info_screen.dart';
 import '../../features/history/history_penjualan_detail_screen.dart';
 import '../../features/history/history_penjualan_screen.dart';
 import '../../features/history/history_service_detail_screen.dart';
@@ -81,11 +80,6 @@ final appRouter = GoRouter(
           HistoryPenjualanDetailScreen(sale: state.extra as SaleHistory),
     ),
     GoRoute(
-      path: Routes.chatDetail,
-      builder: (_, state) =>
-          ChatDetailScreen(thread: state.extra as ChatThread),
-    ),
-    GoRoute(
       path: Routes.membership,
       builder: (_, _) => const MembershipScreen(),
     ),
@@ -121,8 +115,8 @@ final appRouter = GoRouter(
         ]),
         StatefulShellBranch(routes: [
           GoRoute(
-            path: Routes.chatList,
-            builder: (_, _) => const ChatListScreen(),
+            path: Routes.cabangInfo,
+            builder: (_, _) => const CabangInfoScreen(),
           ),
         ]),
         StatefulShellBranch(routes: [

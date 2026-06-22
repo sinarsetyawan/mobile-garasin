@@ -34,8 +34,6 @@ final notificationRepositoryProvider =
     Provider<NotificationRepository>((ref) => MockNotificationRepository());
 final promoRepositoryProvider =
     Provider<PromoRepository>((ref) => MockPromoRepository());
-final chatRepositoryProvider =
-    Provider<ChatRepository>((ref) => MockChatRepository());
 
 /// Biometric (fingerprint / Face ID) auth + encrypted credential storage.
 final biometricServiceProvider =
@@ -257,6 +255,3 @@ final notificationsProvider = FutureProvider<List<NotificationItem>>(
 
 final promosProvider = FutureProvider<List<Promo>>(
     (ref) => ref.watch(promoRepositoryProvider).list());
-
-final chatThreadsProvider = FutureProvider<List<ChatThread>>(
-    (ref) => ref.watch(chatRepositoryProvider).threads());
