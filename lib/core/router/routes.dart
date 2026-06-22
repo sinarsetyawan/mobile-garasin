@@ -19,6 +19,7 @@ class Routes {
   static const antrianHistory = '/antrian/history';
   static const bookingCreate = '/booking/create';
   static const detailCabang = '/cabang/detail';
+  static const promoList = '/promo';
   static const notifications = '/notifications';
   static const reminder = '/reminder';
   static const historyService = '/history/service';

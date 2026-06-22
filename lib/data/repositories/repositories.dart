@@ -244,13 +244,12 @@ class MockNotificationRepository implements NotificationRepository {
 // ---------------------------------------------------------------------------
 
 abstract class PromoRepository {
-  Future<List<Promo>> list();
-}
-
-class MockPromoRepository implements PromoRepository {
-  @override
-  Future<List<Promo>> list() async {
-    await Future.delayed(_delay);
-    return MockData.promos;
-  }
+  /// One server-paginated page of active promos. [cabangId] narrows to promos
+  /// for that cabang plus promos that apply to all cabang; null = all.
+  Future<PromoPage> list({
+    String? cabangId,
+    String? search,
+    int page = 1,
+    int limit = 10,
+  });
 }

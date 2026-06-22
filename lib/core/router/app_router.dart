@@ -22,6 +22,7 @@ import '../../features/profile/membership_screen.dart';
 import '../../features/profile/my_vehicles_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/profile/settings_screen.dart';
+import '../../features/promo/promo_list_screen.dart';
 import '../../features/reminder/reminder_screen.dart';
 import '../../features/shell/main_shell.dart';
 import '../../features/splash/splash_screen.dart';
@@ -56,6 +57,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: Routes.bookingCreate,
       builder: (_, _) => const BookingCreateScreen(),
+    ),
+    GoRoute(
+      path: Routes.promoList,
+      builder: (_, _) => const PromoListScreen(),
     ),
     GoRoute(
       path: Routes.notifications,

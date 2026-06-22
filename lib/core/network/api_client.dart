@@ -12,7 +12,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// NOTE: a physical phone on cellular (4G/5G) cannot reach this private LAN IP.
 /// Connect the phone to the same Wi-Fi as the Mac. Update the IP when the Mac's
 /// network changes (run `ipconfig getifaddr en0`).
-const String apiBaseUrl = 'http://localhost:8083';
+const String apiBaseUrl = 'http://10.0.2.2:8083';
 
 /// Holds the JWT tokens. Kept in-memory so the Dio interceptor can read them
 /// synchronously, and mirrored to [FlutterSecureStorage] so they survive any

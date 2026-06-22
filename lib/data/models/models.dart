@@ -6,6 +6,8 @@
 
 import 'package:flutter/material.dart';
 
+import '../../core/utils/formatters.dart';
+
 import '../../core/theme/app_colors.dart';
 
 /// Generic API envelope (matches backend `BaseResponse<T>`).
@@ -821,13 +823,35 @@ class NotificationItem {
   }
 }
 
+/// A single benefit (manfaat) of a promo, e.g. a 10% discount.
+class PromoBenefit {
+  final String benefitType;
+  final double? benefitValue;
+
+  const PromoBenefit({required this.benefitType, this.benefitValue});
+
+  factory PromoBenefit.fromJson(Map<String, dynamic> json) => PromoBenefit(
+        benefitType: (json['benefitType'] ?? '') as String,
+        benefitValue: (json['benefitValue'] as num?)?.toDouble(),
+      );
+}
+
+/// A promo/voucher shown to the customer. Mirrors the mitra-bengkel
+/// `/api/promo` response (read-only on the app side).
 class Promo {
   final String id;
   final String kode;
   final String nama;
   final String deskripsi;
-  final DateTime mulai;
-  final DateTime selesai;
+  final String promoKind;
+  final String? cabangId;
+  final String? namaCabang;
+  final DateTime mulai; // tanggalMulai
+  final DateTime selesai; // tanggalSelesai
+  final int? kuota;
+  final int kuotaTerpakai;
+  final String status;
+  final List<PromoBenefit> benefits;
 
   const Promo({
     required this.id,
@@ -836,5 +860,79 @@ class Promo {
     required this.deskripsi,
     required this.mulai,
     required this.selesai,
+    this.promoKind = 'PROMOTION',
+    this.cabangId,
+    this.namaCabang,
+    this.kuota,
+    this.kuotaTerpakai = 0,
+    this.status = '1',
+    this.benefits = const [],
+  });
+
+  /// Label for the cabang scope: a cabang name, or "Semua Cabang" when the
+  /// promo applies to every branch of the tenant.
+  String get cabangLabel =>
+      (namaCabang != null && namaCabang!.isNotEmpty) ? namaCabang! : 'Semua Cabang';
+
+  /// Short, human-readable summary of the headline (first) benefit, e.g.
+  /// "Diskon 10%" or "Potongan Rp 50.000". Null when there is no benefit.
+  String? get benefitSummary {
+    if (benefits.isEmpty) return null;
+    final b = benefits.first;
+    final v = b.benefitValue;
+    switch (b.benefitType) {
+      case 'PERCENTAGE_DISCOUNT':
+        return v == null ? 'Diskon' : 'Diskon ${_trimNum(v)}%';
+      case 'FIXED_DISCOUNT':
+        return v == null ? 'Potongan harga' : 'Potongan ${Formatters.rupiah(v)}';
+      case 'FREE_SERVICE':
+        return 'Gratis layanan';
+      case 'FREE_PRODUCT':
+        return 'Gratis produk';
+      case 'REWARD_POINT':
+        return v == null ? 'Bonus poin' : 'Bonus ${_trimNum(v)} poin';
+      default:
+        return b.benefitType;
+    }
+  }
+
+  static String _trimNum(double v) =>
+      v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+
+  factory Promo.fromJson(Map<String, dynamic> json) {
+    final benefitsRaw = json['benefits'];
+    return Promo(
+      id: '${json['id'] ?? ''}',
+      kode: (json['kode'] ?? '') as String,
+      nama: (json['nama'] ?? '') as String,
+      deskripsi: (json['deskripsi'] ?? '') as String,
+      promoKind: (json['promoKind'] ?? 'PROMOTION') as String,
+      cabangId: json['cabangId'] == null ? null : '${json['cabangId']}',
+      namaCabang: json['namaCabang'] as String?,
+      mulai: DateTime.tryParse('${json['tanggalMulai'] ?? ''}') ?? DateTime.now(),
+      selesai: DateTime.tryParse('${json['tanggalSelesai'] ?? ''}') ?? DateTime.now(),
+      kuota: (json['kuota'] as num?)?.toInt(),
+      kuotaTerpakai: (json['kuotaTerpakai'] as num?)?.toInt() ?? 0,
+      status: (json['status'] ?? '1') as String,
+      benefits: benefitsRaw is List
+          ? benefitsRaw
+              .whereType<Map>()
+              .map((e) => PromoBenefit.fromJson(e.cast<String, dynamic>()))
+              .toList()
+          : const [],
+    );
+  }
+}
+
+/// One server-paginated page of promos.
+class PromoPage {
+  final List<Promo> items;
+  final int page;
+  final bool hasMore;
+
+  const PromoPage({
+    required this.items,
+    required this.page,
+    required this.hasMore,
   });
 }

@@ -11,6 +11,7 @@ import '../data/repositories/api_auth_repository.dart';
 import '../data/repositories/api_booking_repository.dart';
 import '../data/repositories/api_history_repository.dart';
 import '../data/repositories/api_notification_repository.dart';
+import '../data/repositories/api_promo_repository.dart';
 import '../data/repositories/api_reminder_repository.dart';
 import '../data/repositories/repositories.dart';
 
@@ -39,7 +40,7 @@ final notificationRepositoryProvider =
 final fcmServiceProvider =
     Provider<FcmService>((ref) => FcmService(ref.watch(dioProvider)));
 final promoRepositoryProvider =
-    Provider<PromoRepository>((ref) => MockPromoRepository());
+    Provider<PromoRepository>((ref) => ApiPromoRepository(ref.watch(dioProvider)));
 
 /// Biometric (fingerprint / Face ID) auth + encrypted credential storage.
 final biometricServiceProvider =
@@ -277,5 +278,111 @@ final remindersProvider = FutureProvider<List<Reminder>>(
 final notificationsProvider = FutureProvider<List<NotificationItem>>(
     (ref) => ref.watch(notificationRepositoryProvider).list());
 
-final promosProvider = FutureProvider<List<Promo>>(
-    (ref) => ref.watch(promoRepositoryProvider).list());
+// ---------------------------------------------------------------------------
+// Promo — server-paginated, filterable by cabang
+// ---------------------------------------------------------------------------
+
+/// Paginated state for the promo list, including the active cabang filter
+/// (null = "Semua Cabang").
+class PromoListState {
+  final List<Promo> items;
+  final int page;
+  final bool hasMore;
+  final bool loadingMore;
+  final String? cabangId;
+
+  const PromoListState({
+    this.items = const [],
+    this.page = 0,
+    this.hasMore = true,
+    this.loadingMore = false,
+    this.cabangId,
+  });
+
+  PromoListState copyWith({
+    List<Promo>? items,
+    int? page,
+    bool? hasMore,
+    bool? loadingMore,
+    Object? cabangId = _noChange,
+  }) =>
+      PromoListState(
+        items: items ?? this.items,
+        page: page ?? this.page,
+        hasMore: hasMore ?? this.hasMore,
+        loadingMore: loadingMore ?? this.loadingMore,
+        cabangId:
+            cabangId == _noChange ? this.cabangId : cabangId as String?,
+      );
+}
+
+const _noChange = Object();
+
+/// Loads active promos a 10-item page at a time, filterable by cabang.
+/// [setCabang] swaps the filter and reloads from page 1; [loadMore] appends the
+/// next page; [refresh] reloads. Re-fetches on tenant switch.
+class PromoListNotifier extends AsyncNotifier<PromoListState> {
+  static const _limit = 10;
+  String? _cabangId;
+
+  @override
+  Future<PromoListState> build() async {
+    ref.listen(
+      sessionProvider.select((s) => s.activeTenant?.id),
+      (_, _) => ref.invalidateSelf(),
+    );
+    final page = await ref
+        .read(promoRepositoryProvider)
+        .list(cabangId: _cabangId, page: 1, limit: _limit);
+    return PromoListState(
+      items: page.items,
+      page: page.page,
+      hasMore: page.hasMore,
+      cabangId: _cabangId,
+    );
+  }
+
+  Future<void> setCabang(String? cabangId) async {
+    if (_cabangId == cabangId) return;
+    _cabangId = cabangId;
+    state = const AsyncLoading();
+    state = await AsyncValue.guard(build);
+  }
+
+  Future<void> refresh() async {
+    ref.invalidateSelf();
+    await future;
+  }
+
+  Future<void> loadMore() async {
+    final current = state.value;
+    if (current == null || !current.hasMore || current.loadingMore) return;
+    state = AsyncData(current.copyWith(loadingMore: true));
+    try {
+      final next = await ref.read(promoRepositoryProvider).list(
+            cabangId: _cabangId,
+            page: current.page + 1,
+            limit: _limit,
+          );
+      state = AsyncData(current.copyWith(
+        items: [...current.items, ...next.items],
+        page: next.page,
+        hasMore: next.hasMore,
+        loadingMore: false,
+      ));
+    } catch (_) {
+      state = AsyncData(current.copyWith(loadingMore: false));
+    }
+  }
+}
+
+final promoListProvider =
+    AsyncNotifierProvider<PromoListNotifier, PromoListState>(
+        PromoListNotifier.new);
+
+/// First page of active promos for the home banner. Scoped to the active tenant.
+final promosProvider = FutureProvider<List<Promo>>((ref) async {
+  ref.watch(sessionProvider.select((s) => s.activeTenant?.id));
+  final page = await ref.watch(promoRepositoryProvider).list(page: 1, limit: 10);
+  return page.items;
+});

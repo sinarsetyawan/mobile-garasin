@@ -26,6 +26,12 @@ class HomeScreen extends ConsumerWidget {
       orElse: () => 0,
     );
 
+    // Promo hanya menempati ruang saat sedang dimuat atau ada isinya; jika tenant
+    // tidak punya promo, area banner dikosongkan agar Menu Cepat naik mengisi.
+    final promoItems = promos.asData?.value ?? const <Promo>[];
+    final hasPromos = promoItems.isNotEmpty;
+    final showPromo = promos.isLoading || hasPromos;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: RefreshIndicator(
@@ -44,14 +50,38 @@ class HomeScreen extends ConsumerWidget {
                 context.push(Routes.notifications);
               },
             ),
+            if (showPromo) ...[
+              const SizedBox(height: 16),
+              _PromoBanner(promos: promos),
+              if (hasPromos) ...[
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: TextButton(
+                      onPressed: () => context.push(Routes.promoList),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 4),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: const Text('Lihat Semua Promo',
+                          style: TextStyle(
+                              color: AppColors.primary,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                ),
+              ],
+            ],
             const SizedBox(height: 16),
-            _PromoBanner(promos: promos),
-            const SizedBox(height: 24),
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 20),
               child: SectionHeader(title: 'Menu Cepat'),
             ),
-            const SizedBox(height: 12),
             const _QuickMenu(),
           ],
         ),
@@ -227,78 +257,90 @@ class _PromoBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 130,
+      height: 104,
       child: promos.when(
         loading: () => const Padding(
           padding: EdgeInsets.symmetric(horizontal: 20),
-          child: SkeletonShimmer(child: Skeleton(height: 130, radius: 20)),
+          child: SkeletonShimmer(child: Skeleton(height: 104, radius: 18)),
         ),
         error: (_, _) => const SizedBox.shrink(),
-        data: (list) => PageView.builder(
-          controller: PageController(viewportFraction: 0.9),
-          itemCount: list.length,
-          itemBuilder: (_, i) {
-            final p = list[i];
-            final gradient =
-                i.isEven ? AppGradients.primary : AppGradients.secondary;
-            final onColor = i.isEven ? Colors.white : AppColors.black;
-            return Container(
-              margin: const EdgeInsets.symmetric(horizontal: 6),
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                gradient: gradient,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          p.nama,
-                          style: TextStyle(
-                            color: onColor,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          p.deskripsi,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              color: onColor.withValues(alpha: 0.85),
-                              fontSize: 12),
-                        ),
-                        const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: onColor.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            'Kode: ${p.kode}',
-                            style: TextStyle(
-                                color: onColor,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                      ],
-                    ),
+        data: (all) {
+          // Carousel maksimal 6 promo; selebihnya lewat "Lihat Semua Promo".
+          final list = all.length > 6 ? all.sublist(0, 6) : all;
+          return PageView.builder(
+            controller: PageController(viewportFraction: 0.82),
+            itemCount: list.length,
+            itemBuilder: (_, i) {
+              final p = list[i];
+              final gradient =
+                  i.isEven ? AppGradients.primary : AppGradients.secondary;
+              final onColor = i.isEven ? Colors.white : AppColors.black;
+              return GestureDetector(
+                onTap: () => context.push(Routes.promoList),
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 5),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    gradient: gradient,
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                  Icon(Icons.local_offer,
-                      color: onColor.withValues(alpha: 0.4), size: 56),
-                ],
-              ),
-            );
-          },
-        ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              p.nama,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: onColor,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              p.deskripsi,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  color: onColor.withValues(alpha: 0.85),
+                                  fontSize: 11),
+                            ),
+                            if (p.kode.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: onColor.withValues(alpha: 0.2),
+                                  borderRadius: BorderRadius.circular(7),
+                                ),
+                                child: Text(
+                                  'Kode: ${p.kode}',
+                                  style: TextStyle(
+                                      color: onColor,
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      Icon(Icons.local_offer,
+                          color: onColor.withValues(alpha: 0.4), size: 40),
+                    ],
+                  ),
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }
@@ -336,11 +378,11 @@ class _QuickMenu extends ConsumerWidget {
         physics: const NeverScrollableScrollPhysics(),
         mainAxisSpacing: 14,
         crossAxisSpacing: 14,
-        childAspectRatio: 0.95,
+        childAspectRatio: 1.25,
         children: [
           for (final (icon, label, route) in items)
             GlassCard(
-              padding: const EdgeInsets.all(10),
+              padding: const EdgeInsets.all(8),
               onTap: () {
                 _refreshOnTap[route]?.call(ref);
                 if (route == Routes.bookingCreate ||
@@ -354,17 +396,18 @@ class _QuickMenu extends ConsumerWidget {
                 }
               },
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisAlignment: MainAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: AppColors.primary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Icon(icon, color: AppColors.primary, size: 24),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Text(
                     label,
                     textAlign: TextAlign.center,
