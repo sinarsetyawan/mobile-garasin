@@ -125,6 +125,13 @@ final sessionProvider =
 final vehiclesProvider = FutureProvider<List<Vehicle>>(
     (ref) => ref.watch(vehicleRepositoryProvider).list());
 
+/// Fresh profile of the logged-in customer (incl. status, createdAt,
+/// lastLoginAt) fetched from `/api/auth/profile`. Refetched on account switch.
+final profileProvider = FutureProvider<Customer>((ref) {
+  ref.watch(sessionProvider.select((s) => s.customer?.id));
+  return ref.watch(authRepositoryProvider).getProfile();
+});
+
 /// The two booking tabs, each backed by its own server-paginated list.
 enum BookingGroup { aktif, riwayat }
 
@@ -275,8 +282,111 @@ final saleHistoryProvider = FutureProvider<List<SaleHistory>>(
 final remindersProvider = FutureProvider<List<Reminder>>(
     (ref) => ref.watch(reminderRepositoryProvider).list());
 
-final notificationsProvider = FutureProvider<List<NotificationItem>>(
-    (ref) => ref.watch(notificationRepositoryProvider).list());
+// ---------------------------------------------------------------------------
+// Notifications — server-paginated (10/page) + mark-read
+// ---------------------------------------------------------------------------
+
+class NotificationListState {
+  final List<NotificationItem> items;
+  final int page;
+  final bool hasMore;
+  final bool loadingMore;
+
+  const NotificationListState({
+    this.items = const [],
+    this.page = 0,
+    this.hasMore = true,
+    this.loadingMore = false,
+  });
+
+  NotificationListState copyWith({
+    List<NotificationItem>? items,
+    int? page,
+    bool? hasMore,
+    bool? loadingMore,
+  }) =>
+      NotificationListState(
+        items: items ?? this.items,
+        page: page ?? this.page,
+        hasMore: hasMore ?? this.hasMore,
+        loadingMore: loadingMore ?? this.loadingMore,
+      );
+}
+
+/// Loads notifications a 10-item page at a time; [loadMore] appends, [refresh]
+/// reloads, [markRead] marks one read on the server and updates it in place.
+class NotificationListNotifier extends AsyncNotifier<NotificationListState> {
+  static const _limit = 10;
+
+  @override
+  Future<NotificationListState> build() async {
+    ref.listen(
+      sessionProvider.select((s) => s.activeTenant?.id),
+      (_, _) => ref.invalidateSelf(),
+    );
+    final page = await ref
+        .read(notificationRepositoryProvider)
+        .list(page: 1, limit: _limit);
+    return NotificationListState(
+      items: page.items,
+      page: page.page,
+      hasMore: page.hasMore,
+    );
+  }
+
+  Future<void> refresh() async {
+    ref.invalidateSelf();
+    await future;
+  }
+
+  Future<void> loadMore() async {
+    final current = state.value;
+    if (current == null || !current.hasMore || current.loadingMore) return;
+    state = AsyncData(current.copyWith(loadingMore: true));
+    try {
+      final next = await ref
+          .read(notificationRepositoryProvider)
+          .list(page: current.page + 1, limit: _limit);
+      state = AsyncData(current.copyWith(
+        items: [...current.items, ...next.items],
+        page: next.page,
+        hasMore: next.hasMore,
+        loadingMore: false,
+      ));
+    } catch (_) {
+      state = AsyncData(current.copyWith(loadingMore: false));
+    }
+  }
+
+  Future<void> markRead(String id) async {
+    final current = state.value;
+    if (current == null) return;
+    final idx = current.items.indexWhere((n) => n.id == id);
+    if (idx < 0 || current.items[idx].read) return;
+    // Optimistic local update + refresh the home badge.
+    state = AsyncData(current.copyWith(
+      items: [
+        for (final n in current.items) n.id == id ? n.markedRead() : n,
+      ],
+    ));
+    try {
+      await ref.read(notificationRepositoryProvider).markRead(id);
+      ref.invalidate(unreadCountProvider);
+    } catch (_) {
+      // Keep the optimistic state; a refresh will reconcile if it failed.
+    }
+  }
+}
+
+final notificationListProvider =
+    AsyncNotifierProvider<NotificationListNotifier, NotificationListState>(
+        NotificationListNotifier.new);
+
+/// Unread badge count for the home header; sourced from the dedicated endpoint.
+final unreadCountProvider = FutureProvider<int>((ref) {
+  ref.watch(sessionProvider.select((s) => s.activeTenant?.id));
+  return ref.watch(notificationRepositoryProvider).unreadCount();
+});
 
 // ---------------------------------------------------------------------------
 // Promo — server-paginated, filterable by cabang

@@ -21,10 +21,10 @@ class ApiNotificationRepository implements NotificationRepository {
   ApiNotificationRepository(this._dio);
 
   @override
-  Future<List<NotificationItem>> list() async {
+  Future<NotificationPage> list({int page = 1, int limit = 10}) async {
     final res = await _dio.get('/api/notification', queryParameters: {
-      'page': 1,
-      'limit': 50,
+      'page': page,
+      'limit': limit,
     });
     final body = _asMap(res.data);
     if (res.statusCode != 200 || body['status'] != true) {
@@ -32,12 +32,17 @@ class ApiNotificationRepository implements NotificationRepository {
     }
     final data = _asMap(body['data']);
     final items = data['items'];
-    return items is List
+    final list = items is List
         ? items
             .whereType<Map>()
             .map((e) => NotificationItem.fromJson(e.cast<String, dynamic>()))
             .toList()
         : <NotificationItem>[];
+    return NotificationPage(
+      items: list,
+      page: (data['page'] as num?)?.toInt() ?? page,
+      hasMore: data['hasMore'] == true,
+    );
   }
 
   @override

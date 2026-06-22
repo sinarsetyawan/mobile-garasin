@@ -19,12 +19,11 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
     final promos = ref.watch(promosProvider);
-    final notifs = ref.watch(notificationsProvider);
 
-    final unread = notifs.maybeWhen(
-      data: (list) => list.where((n) => !n.read).length,
-      orElse: () => 0,
-    );
+    final unread = ref.watch(unreadCountProvider).maybeWhen(
+          data: (count) => count,
+          orElse: () => 0,
+        );
 
     // Promo hanya menempati ruang saat sedang dimuat atau ada isinya; jika tenant
     // tidak punya promo, area banner dikosongkan agar Menu Cepat naik mengisi.
@@ -46,7 +45,8 @@ class HomeScreen extends ConsumerWidget {
               tenant: session.activeTenant,
               unread: unread,
               onNotifications: () {
-                ref.invalidate(notificationsProvider);
+                ref.invalidate(unreadCountProvider);
+                ref.invalidate(notificationListProvider);
                 context.push(Routes.notifications);
               },
             ),

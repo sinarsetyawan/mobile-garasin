@@ -117,20 +117,41 @@ class ApiAuthRepository implements AuthRepository {
     _tokenStore.clear();
   }
 
+  @override
+  Future<Customer> getProfile() async {
+    final res = await _dio.get('/api/auth/profile');
+    final body = _asMap(res.data);
+    if (res.statusCode != 200 || body['status'] != true) {
+      throw AuthException(_message(body, 'Gagal mengambil profil'));
+    }
+    return _customerFromUser(_asMap(body['data']));
+  }
+
   // ---------------------------------------------------------------------------
 
   Customer _customerFromUser(Map<String, dynamic> user) {
+    String? str(String key) {
+      final v = user[key];
+      return (v is String && v.isNotEmpty) ? v : null;
+    }
+
+    DateTime? dt(String key) {
+      final v = user[key];
+      return v is String ? DateTime.tryParse(v)?.toLocal() : null;
+    }
+
     return Customer(
       id: '${user['id'] ?? ''}',
       nama: (user['nama'] ?? '') as String,
       email: (user['email'] ?? '') as String,
       noHp: (user['noHp'] ?? '') as String,
-      fotoUrl: (user['fotoProfile'] as String?)?.isEmpty ?? true
-          ? null
-          : user['fotoProfile'] as String,
-      alamat: (user['alamat'] as String?)?.isEmpty ?? true
-          ? null
-          : user['alamat'] as String,
+      fotoUrl: str('fotoProfile'),
+      alamat: str('alamat'),
+      tanggalLahir: dt('tanggalLahir'),
+      jenisKelamin: str('jenisKelamin'),
+      status: str('status'),
+      createdAt: dt('createdAt'),
+      lastLoginAt: dt('lastLoginAt'),
     );
   }
 

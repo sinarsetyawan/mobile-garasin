@@ -75,28 +75,17 @@ class _BookingTab extends ConsumerStatefulWidget {
 
 class _BookingTabState extends ConsumerState<_BookingTab>
     with AutomaticKeepAliveClientMixin {
-  final _scrollController = ScrollController();
-
   @override
   bool get wantKeepAlive => true;
 
-  @override
-  void initState() {
-    super.initState();
-    _scrollController.addListener(_onScroll);
-  }
-
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  void _onScroll() {
-    if (_scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent - 300) {
+  /// Triggers the next page once scrolled near the bottom. Uses scroll
+  /// notifications (rather than a ScrollController listener) so it fires
+  /// reliably even on the initially-onstage tab inside a kept-alive TabBarView.
+  bool _onScrollNotification(ScrollNotification n) {
+    if (n.metrics.pixels >= n.metrics.maxScrollExtent - 300) {
       ref.read(bookingListProvider(widget.group).notifier).loadMore();
     }
+    return false;
   }
 
   @override
@@ -117,24 +106,26 @@ class _BookingTabState extends ConsumerState<_BookingTab>
         return RefreshIndicator(
           onRefresh: () =>
               ref.read(bookingListProvider(widget.group).notifier).refresh(),
-          child: ListView.separated(
-            controller: _scrollController,
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
-            itemCount: data.items.length + (data.hasMore ? 1 : 0),
-            separatorBuilder: (_, _) => const SizedBox(height: 14),
-            itemBuilder: (_, i) {
-              if (i >= data.items.length) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Center(
-                      child: SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2))),
-                );
-              }
-              return _BookingCard(booking: data.items[i]);
-            },
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _onScrollNotification,
+            child: ListView.separated(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+              itemCount: data.items.length + (data.hasMore ? 1 : 0),
+              separatorBuilder: (_, _) => const SizedBox(height: 14),
+              itemBuilder: (_, i) {
+                if (i >= data.items.length) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: Center(
+                        child: SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2))),
+                  );
+                }
+                return _BookingCard(booking: data.items[i]);
+              },
+            ),
           ),
         );
       },

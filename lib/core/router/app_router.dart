@@ -20,6 +20,7 @@ import '../../features/notification/notification_screen.dart';
 import '../../features/profile/change_password_screen.dart';
 import '../../features/profile/membership_screen.dart';
 import '../../features/profile/my_vehicles_screen.dart';
+import '../../features/profile/profile_detail_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/profile/settings_screen.dart';
 import '../../features/promo/promo_list_screen.dart';
@@ -89,6 +90,10 @@ final appRouter = GoRouter(
       path: Routes.detailCabang,
       builder: (_, state) =>
           DetailCabangScreen(cabang: state.extra as Bengkel),
+    ),
+    GoRoute(
+      path: Routes.profileDetail,
+      builder: (_, _) => const ProfileDetailScreen(),
     ),
     GoRoute(
       path: Routes.membership,

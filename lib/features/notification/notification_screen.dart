@@ -9,29 +9,69 @@ import '../../core/widgets/skeleton.dart';
 import '../../data/models/models.dart';
 import '../../providers/app_providers.dart';
 
-class NotificationScreen extends ConsumerWidget {
+class NotificationScreen extends ConsumerStatefulWidget {
   const NotificationScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final notifs = ref.watch(notificationsProvider);
+  ConsumerState<NotificationScreen> createState() => _NotificationScreenState();
+}
+
+class _NotificationScreenState extends ConsumerState<NotificationScreen> {
+  bool _onScrollNotification(ScrollNotification n) {
+    if (n.metrics.pixels >= n.metrics.maxScrollExtent - 300) {
+      ref.read(notificationListProvider.notifier).loadMore();
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final notifs = ref.watch(notificationListProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Notifikasi')),
       body: notifs.when(
         loading: () => const SkeletonList(itemHeight: 88),
         error: (e, _) => Center(child: Text('$e')),
-        data: (list) {
-          if (list.isEmpty) {
+        data: (data) {
+          if (data.items.isEmpty) {
             return const EmptyState(
               title: 'Belum Ada Notifikasi',
               icon: Icons.notifications_none,
             );
           }
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: list.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (_, i) => _NotifCard(item: list[i]),
+          return RefreshIndicator(
+            onRefresh: () =>
+                ref.read(notificationListProvider.notifier).refresh(),
+            child: NotificationListener<ScrollNotification>(
+              onNotification: _onScrollNotification,
+              child: ListView.separated(
+                padding: const EdgeInsets.all(16),
+                itemCount: data.items.length + (data.hasMore ? 1 : 0),
+                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                itemBuilder: (_, i) {
+                  if (i >= data.items.length) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 16),
+                      child: Center(
+                          child: SizedBox(
+                              width: 22,
+                              height: 22,
+                              child:
+                                  CircularProgressIndicator(strokeWidth: 2))),
+                    );
+                  }
+                  final item = data.items[i];
+                  return _NotifCard(
+                    item: item,
+                    onTap: item.read
+                        ? null
+                        : () => ref
+                            .read(notificationListProvider.notifier)
+                            .markRead(item.id),
+                  );
+                },
+              ),
+            ),
           );
         },
       ),
@@ -40,8 +80,9 @@ class NotificationScreen extends ConsumerWidget {
 }
 
 class _NotifCard extends StatelessWidget {
-  const _NotifCard({required this.item});
+  const _NotifCard({required this.item, this.onTap});
   final NotificationItem item;
+  final VoidCallback? onTap;
 
   static const _meta = {
     NotifCategory.antrian: (Icons.confirmation_number, AppColors.primary),
@@ -56,6 +97,7 @@ class _NotifCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final (icon, color) = _meta[item.category]!;
     return GlassCard(
+      onTap: onTap,
       color: item.read ? AppColors.surface : AppColors.primary.withValues(alpha: 0.04),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

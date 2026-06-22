@@ -26,6 +26,11 @@ class Customer {
   final String noHp;
   final String? fotoUrl;
   final String? alamat;
+  final DateTime? tanggalLahir;
+  final String? jenisKelamin;
+  final String? status;
+  final DateTime? createdAt;
+  final DateTime? lastLoginAt;
 
   const Customer({
     required this.id,
@@ -34,6 +39,11 @@ class Customer {
     required this.noHp,
     this.fotoUrl,
     this.alamat,
+    this.tanggalLahir,
+    this.jenisKelamin,
+    this.status,
+    this.createdAt,
+    this.lastLoginAt,
   });
 }
 
@@ -821,6 +831,29 @@ class NotificationItem {
       read: json['isRead'] == true,
     );
   }
+
+  /// Returns a copy marked as read (for optimistic local UI updates).
+  NotificationItem markedRead() => NotificationItem(
+        id: id,
+        category: category,
+        title: title,
+        body: body,
+        time: time,
+        read: true,
+      );
+}
+
+/// One server-paginated page of notifications.
+class NotificationPage {
+  final List<NotificationItem> items;
+  final int page;
+  final bool hasMore;
+
+  const NotificationPage({
+    required this.items,
+    required this.page,
+    required this.hasMore,
+  });
 }
 
 /// A single benefit (manfaat) of a promo, e.g. a 10% discount.

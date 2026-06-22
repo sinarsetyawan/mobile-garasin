@@ -37,6 +37,9 @@ abstract class AuthRepository {
   Future<Tenant> selectTenant(String perusahaanId);
 
   Future<void> logout();
+
+  /// Fetches the logged-in customer's profile fresh from `/api/auth/profile`.
+  Future<Customer> getProfile();
 }
 
 class MockAuthRepository implements AuthRepository {
@@ -78,6 +81,12 @@ class MockAuthRepository implements AuthRepository {
 
   @override
   Future<void> logout() async => Future.delayed(const Duration(milliseconds: 200));
+
+  @override
+  Future<Customer> getProfile() async {
+    await Future.delayed(_delay);
+    return MockData.customer;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -215,28 +224,10 @@ class MockReminderRepository implements ReminderRepository {
 // ---------------------------------------------------------------------------
 
 abstract class NotificationRepository {
-  Future<List<NotificationItem>> list();
+  /// One server-paginated page of notifications (newest first).
+  Future<NotificationPage> list({int page = 1, int limit = 10});
   Future<int> unreadCount();
   Future<void> markRead(String id);
-}
-
-class MockNotificationRepository implements NotificationRepository {
-  @override
-  Future<List<NotificationItem>> list() async {
-    await Future.delayed(_delay);
-    return MockData.notifications;
-  }
-
-  @override
-  Future<int> unreadCount() async {
-    await Future.delayed(_delay);
-    return MockData.notifications.where((n) => !n.read).length;
-  }
-
-  @override
-  Future<void> markRead(String id) async {
-    await Future.delayed(_delay);
-  }
 }
 
 // ---------------------------------------------------------------------------

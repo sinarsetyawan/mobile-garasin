@@ -103,11 +103,12 @@ class ProfileScreen extends ConsumerWidget {
             ),
           const SizedBox(height: 16),
           _menuGroup(context, 'Akun', [
+            _MenuItem(Icons.badge_outlined, 'Profil Saya',
+                () => context.push(Routes.profileDetail)),
             _MenuItem(Icons.directions_car_filled, 'Kendaraan Saya',
                 () => context.push(Routes.myVehicles)),
             _MenuItem(Icons.card_membership, 'Membership Bengkel',
                 () => context.push(Routes.membership)),
-            _MenuItem(Icons.location_on_outlined, 'Alamat', () {}),
           ]),
           const SizedBox(height: 16),
           _menuGroup(context, 'Pengaturan', [

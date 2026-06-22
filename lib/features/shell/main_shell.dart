@@ -15,7 +15,7 @@ class MainShell extends ConsumerWidget {
     (_NavItem(icon: Icons.home_rounded, label: 'Home', branchIndex: 0)),
     (_NavItem(icon: Icons.calendar_month_rounded, label: 'Booking', branchIndex: 1)),
     (_NavItem(icon: Icons.confirmation_num_rounded, label: 'Antrian', branchIndex: 2)),
-    (_NavItem(icon: Icons.person_rounded, label: 'Profil', branchIndex: 4)),
+    (_NavItem(icon: Icons.person_rounded, label: 'Akun', branchIndex: 4)),
   ];
 
   /// Refetch the tapped tab's data so a kept-alive (indexedStack) branch still
@@ -25,7 +25,7 @@ class MainShell extends ConsumerWidget {
       case 0: // Home
         ref.invalidate(vehiclesProvider);
         ref.invalidate(promosProvider);
-        ref.invalidate(notificationsProvider);
+        ref.invalidate(unreadCountProvider);
       case 1: // Booking
         ref.invalidate(bookingListProvider(BookingGroup.aktif));
         ref.invalidate(bookingListProvider(BookingGroup.riwayat));
