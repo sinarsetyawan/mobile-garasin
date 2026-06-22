@@ -218,6 +218,60 @@ class Bengkel {
       );
 }
 
+/// Satu hari jadwal operasional cabang. [hari] mengikuti ISO DayOfWeek
+/// (1=Senin .. 7=Minggu). [jamBuka]/[jamTutup] berformat "HH:mm:ss" (atau null
+/// saat hari libur).
+class JadwalOperasional {
+  final int hari;
+  final String namaHari;
+  final bool isLibur;
+  final String? jamBuka;
+  final String? jamTutup;
+
+  const JadwalOperasional({
+    required this.hari,
+    required this.namaHari,
+    this.isLibur = false,
+    this.jamBuka,
+    this.jamTutup,
+  });
+
+  /// Teks jam operasional siap tampil: "Tutup" saat libur, atau "HH:mm - HH:mm".
+  String get jamRange =>
+      isLibur ? 'Tutup' : '${_hhmm(jamBuka)} - ${_hhmm(jamTutup)}';
+
+  static String _hhmm(String? raw) =>
+      (raw == null || raw.length < 5) ? '-' : raw.substring(0, 5);
+
+  factory JadwalOperasional.fromJson(Map<String, dynamic> json) =>
+      JadwalOperasional(
+        hari: (json['hari'] as num?)?.toInt() ?? 0,
+        namaHari: (json['namaHari'] ?? '') as String,
+        isLibur: json['isLibur'] == true,
+        jamBuka: (json['jamBuka'] as String?)?.isEmpty ?? true
+            ? null
+            : json['jamBuka'] as String,
+        jamTutup: (json['jamTutup'] as String?)?.isEmpty ?? true
+            ? null
+            : json['jamTutup'] as String,
+      );
+}
+
+/// Tanggal libur khusus (mis. hari raya) sebuah cabang.
+class LiburKhusus {
+  final DateTime? tanggal;
+  final String? keterangan;
+
+  const LiburKhusus({this.tanggal, this.keterangan});
+
+  factory LiburKhusus.fromJson(Map<String, dynamic> json) => LiburKhusus(
+        tanggal: DateTime.tryParse('${json['tanggal'] ?? ''}'),
+        keterangan: (json['keterangan'] as String?)?.isEmpty ?? true
+            ? null
+            : json['keterangan'] as String,
+      );
+}
+
 class Booking {
   final String id;
   final String bengkelNama;

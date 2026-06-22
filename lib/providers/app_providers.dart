@@ -231,6 +231,18 @@ final bengkelProvider = FutureProvider<List<Bengkel>>((ref) {
   return ref.watch(bookingRepositoryProvider).bengkel();
 });
 
+final cabangOperasionalProvider =
+    FutureProvider.family<List<JadwalOperasional>, String>((ref, cabangId) {
+  ref.watch(sessionProvider.select((s) => s.activeTenant?.id));
+  return ref.watch(bookingRepositoryProvider).operasional(cabangId);
+});
+
+final cabangLiburProvider =
+    FutureProvider.family<List<LiburKhusus>, String>((ref, cabangId) {
+  ref.watch(sessionProvider.select((s) => s.activeTenant?.id));
+  return ref.watch(bookingRepositoryProvider).liburKhusus(cabangId);
+});
+
 final antrianProvider = FutureProvider<Antrian?>((ref) {
   ref.watch(sessionProvider.select((s) => s.activeTenant?.id));
   return ref.watch(antrianRepositoryProvider).current();

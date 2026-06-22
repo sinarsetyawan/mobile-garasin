@@ -112,6 +112,12 @@ abstract class BookingRepository {
   /// Bengkel (cabang) the customer can book at.
   Future<List<Bengkel>> bengkel();
 
+  /// Jadwal operasional harian (Senin–Minggu) sebuah cabang.
+  Future<List<JadwalOperasional>> operasional(String cabangId);
+
+  /// Tanggal libur khusus sebuah cabang.
+  Future<List<LiburKhusus>> liburKhusus(String cabangId);
+
   /// Creates a booking at [cabangId] for the given service [tanggal].
   Future<Booking> create(String cabangId, DateTime tanggal);
 
