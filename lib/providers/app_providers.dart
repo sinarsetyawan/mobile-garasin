@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/auth/biometric_service.dart';
 import '../core/network/api_client.dart';
+import '../core/network/fcm_service.dart';
 import '../data/models/models.dart';
 import '../data/repositories/api_antrian_repository.dart';
 import '../data/repositories/api_auth_repository.dart';
 import '../data/repositories/api_booking_repository.dart';
 import '../data/repositories/api_history_repository.dart';
+import '../data/repositories/api_notification_repository.dart';
 import '../data/repositories/api_reminder_repository.dart';
 import '../data/repositories/repositories.dart';
 
@@ -31,7 +35,9 @@ final historyRepositoryProvider =
 final reminderRepositoryProvider =
     Provider<ReminderRepository>((ref) => ApiReminderRepository(ref.watch(dioProvider)));
 final notificationRepositoryProvider =
-    Provider<NotificationRepository>((ref) => MockNotificationRepository());
+    Provider<NotificationRepository>((ref) => ApiNotificationRepository(ref.watch(dioProvider)));
+final fcmServiceProvider =
+    Provider<FcmService>((ref) => FcmService(ref.watch(dioProvider)));
 final promoRepositoryProvider =
     Provider<PromoRepository>((ref) => MockPromoRepository());
 
@@ -81,6 +87,10 @@ class SessionNotifier extends Notifier<SessionState> {
       activeTenant:
           result.requiresTenantSelection ? null : result.tenantOptions.firstOrNull,
     );
+    // Daftarkan FCM device token + pasang listener (best-effort, tidak memblok login).
+    final fcm = ref.read(fcmServiceProvider);
+    unawaited(fcm.initListeners());
+    unawaited(fcm.registerToken());
     return result;
   }
 
@@ -90,6 +100,8 @@ class SessionNotifier extends Notifier<SessionState> {
   }
 
   Future<void> logout() async {
+    // Hapus device token di backend dulu (DELETE butuh JWT yang masih aktif).
+    await ref.read(fcmServiceProvider).clearToken();
     await _authRepo.logout();
     // Biometric credentials sengaja TIDAK dihapus di sini agar ikon fingerprint
     // tetap muncul di login screen setelah logout. Kredensial hanya dihapus saat

@@ -761,16 +761,31 @@ class Reminder {
   }
 }
 
-enum NotifCategory { booking, service, reminder, promo, pembayaran }
+enum NotifCategory { antrian, booking, service, reminder, promo, pembayaran }
 
 extension NotifCategoryX on NotifCategory {
   String get label => switch (this) {
+        NotifCategory.antrian => 'Antrian',
         NotifCategory.booking => 'Booking',
         NotifCategory.service => 'Service',
         NotifCategory.reminder => 'Reminder',
         NotifCategory.promo => 'Promo',
         NotifCategory.pembayaran => 'Pembayaran',
       };
+
+  /// Maps a backend `notificationType` (e.g. `ANTRIAN_CALLING`) to a category.
+  static NotifCategory fromType(String? type) {
+    final t = (type ?? '').toUpperCase();
+    if (t.startsWith('ANTRIAN')) return NotifCategory.antrian;
+    if (t.startsWith('BOOKING')) return NotifCategory.booking;
+    if (t.startsWith('SERVICE')) return NotifCategory.service;
+    if (t.startsWith('REMINDER')) return NotifCategory.reminder;
+    if (t.startsWith('PROMO')) return NotifCategory.promo;
+    if (t.startsWith('PEMBAYARAN') || t.startsWith('PAYMENT')) {
+      return NotifCategory.pembayaran;
+    }
+    return NotifCategory.service;
+  }
 }
 
 class NotificationItem {
@@ -789,6 +804,21 @@ class NotificationItem {
     required this.time,
     this.read = false,
   });
+
+  /// Parses one item from the Go `/api/notification` response shape.
+  factory NotificationItem.fromJson(Map<String, dynamic> json) {
+    final created = json['createdAt'] ?? json['sentAt'];
+    return NotificationItem(
+      id: '${json['id'] ?? ''}',
+      category: NotifCategoryX.fromType(json['notificationType'] as String?),
+      title: (json['title'] ?? '') as String,
+      body: (json['message'] ?? '') as String,
+      time: created is String
+          ? (DateTime.tryParse(created)?.toLocal() ?? DateTime.now())
+          : DateTime.now(),
+      read: json['isRead'] == true,
+    );
+  }
 }
 
 class Promo {

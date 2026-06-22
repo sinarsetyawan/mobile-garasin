@@ -216,6 +216,8 @@ class MockReminderRepository implements ReminderRepository {
 
 abstract class NotificationRepository {
   Future<List<NotificationItem>> list();
+  Future<int> unreadCount();
+  Future<void> markRead(String id);
 }
 
 class MockNotificationRepository implements NotificationRepository {
@@ -223,6 +225,17 @@ class MockNotificationRepository implements NotificationRepository {
   Future<List<NotificationItem>> list() async {
     await Future.delayed(_delay);
     return MockData.notifications;
+  }
+
+  @override
+  Future<int> unreadCount() async {
+    await Future.delayed(_delay);
+    return MockData.notifications.where((n) => !n.read).length;
+  }
+
+  @override
+  Future<void> markRead(String id) async {
+    await Future.delayed(_delay);
   }
 }
 

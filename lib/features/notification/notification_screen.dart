@@ -44,6 +44,7 @@ class _NotifCard extends StatelessWidget {
   final NotificationItem item;
 
   static const _meta = {
+    NotifCategory.antrian: (Icons.confirmation_number, AppColors.primary),
     NotifCategory.booking: (Icons.event_available, AppColors.primary),
     NotifCategory.service: (Icons.build_circle, AppColors.info),
     NotifCategory.reminder: (Icons.notifications_active, AppColors.warning),
