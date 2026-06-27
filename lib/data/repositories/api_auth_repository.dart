@@ -27,6 +27,9 @@ class ApiAuthRepository implements AuthRepository {
     final res = await _dio.post('/api/auth/login', data: {
       'email': identifier,
       'password': password,
+      // Jalur email/password = provider "local"; backend mengisi provider_id
+      // pada akun lama yang belum punya (jalur sosial mengirim provider sendiri).
+      'provider': 'local',
     });
     final body = _asMap(res.data);
     if (res.statusCode != 200 || body['status'] != true) {
@@ -60,6 +63,8 @@ class ApiAuthRepository implements AuthRepository {
       'noHp': noHp,
       'password': password,
       'kodeLangganan': kodeLangganan,
+      // Registrasi via email/password disimpan dengan provider "local".
+      'provider': 'local',
     });
     final body = _asMap(res.data);
     if ((res.statusCode != 200 && res.statusCode != 201) ||
