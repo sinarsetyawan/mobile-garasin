@@ -35,6 +35,8 @@
 	<string>Kamera digunakan untuk scan QR check-in di lokasi bengkel.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Gunakan Face ID untuk masuk ke Garasin tanpa mengetik password.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Lokasi digunakan untuk memastikan Anda hadir di bengkel saat check-in.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -120,10 +120,14 @@ class ApiBookingRepository implements BookingRepository {
   }
 
   @override
-  Future<Booking> checkIn(String id, String kodeCabang) async {
+  Future<Booking> checkIn(String id, String kodeCabang, {double? lat, double? lng}) async {
     final res = await _dio.post(
       '/api/booking/$id/checkin',
-      data: {'kodeCabang': kodeCabang},
+      data: {
+        'kodeCabang': kodeCabang,
+        'latitude': ?lat,
+        'longitude': ?lng,
+      },
     );
     final body = _asMap(res.data);
     if (res.statusCode != 200 || body['status'] != true) {

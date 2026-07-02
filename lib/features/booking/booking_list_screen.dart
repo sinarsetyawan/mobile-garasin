@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/router/routes.dart';
@@ -146,6 +147,39 @@ class _BookingCardState extends ConsumerState<_BookingCard> {
 
   Booking get booking => widget.booking;
 
+  /// Resolves the device's current GPS position, requesting permission and
+  /// ensuring location services are on. Returns `null` (and shows a message) if
+  /// unavailable, so check-in can abort gracefully.
+  Future<Position?> _currentPosition() async {
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      if (mounted) {
+        _snack('Aktifkan layanan lokasi (GPS) untuk check-in.', AppColors.danger);
+      }
+      return null;
+    }
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+    if (permission == LocationPermission.denied ||
+        permission == LocationPermission.deniedForever) {
+      if (mounted) {
+        _snack('Izin lokasi diperlukan untuk check-in.', AppColors.danger);
+      }
+      return null;
+    }
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+      );
+    } catch (_) {
+      if (mounted) {
+        _snack('Gagal mendapatkan lokasi. Coba lagi.', AppColors.danger);
+      }
+      return null;
+    }
+  }
+
   /// Opens the camera scanner, validates the QR against this booking's branch,
   /// then calls the check-in endpoint.
   Future<void> _checkIn() async {
@@ -161,10 +195,18 @@ class _BookingCardState extends ConsumerState<_BookingCard> {
       return;
     }
 
+    // Ambil lokasi GPS agar backend bisa memvalidasi kehadiran dalam radius cabang.
+    final pos = await _currentPosition();
+    if (!mounted || pos == null) return;
+
     setState(() => _busy = true);
     try {
-      final updated =
-          await ref.read(bookingRepositoryProvider).checkIn(booking.id, code.trim());
+      final updated = await ref.read(bookingRepositoryProvider).checkIn(
+            booking.id,
+            code.trim(),
+            lat: pos.latitude,
+            lng: pos.longitude,
+          );
       // Still BOOKED → CHECKIN, so the booking remains in the Aktif tab.
       ref.read(bookingListProvider(BookingGroup.aktif).notifier).refresh();
       if (!mounted) return;

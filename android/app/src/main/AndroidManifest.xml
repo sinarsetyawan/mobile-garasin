@@ -2,6 +2,9 @@
     <!-- Required by mobile_scanner for QR check-in at the bengkel location. -->
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <!-- Required by geolocator to validate the check-in is within the branch radius. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <application
         android:label="garasin_app"
         android:name="${applicationName}"
