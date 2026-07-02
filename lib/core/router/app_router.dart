@@ -12,6 +12,7 @@ import '../../features/booking/booking_list_screen.dart';
 import '../../features/cabang/cabang_info_screen.dart';
 import '../../features/cabang/detail_cabang.dart';
 import '../../features/feedback/feedback_create_screen.dart';
+import '../../features/feedback/feedback_detail_screen.dart';
 import '../../features/history/history_penjualan_detail_screen.dart';
 import '../../features/history/history_penjualan_screen.dart';
 import '../../features/history/history_service_detail_screen.dart';
@@ -86,6 +87,11 @@ final appRouter = GoRouter(
       path: Routes.feedbackCreate,
       builder: (_, state) =>
           FeedbackCreateScreen(transaksiId: state.extra as String),
+    ),
+    GoRoute(
+      path: Routes.feedbackDetail,
+      builder: (_, state) =>
+          FeedbackDetailScreen(transaksiId: state.extra as String),
     ),
     GoRoute(
       path: Routes.historyPenjualanDetail,

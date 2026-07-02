@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/router/routes.dart';
@@ -8,14 +9,15 @@ import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/gradient_button.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../data/models/models.dart';
+import '../../providers/app_providers.dart';
 
-class HistoryServiceDetailScreen extends StatelessWidget {
+class HistoryServiceDetailScreen extends ConsumerWidget {
   const HistoryServiceDetailScreen({super.key, required this.history});
 
   final ServiceHistory history;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       appBar: AppBar(title: const Text('Detail Service')),
       body: ListView(
@@ -79,14 +81,25 @@ class HistoryServiceDetailScreen extends StatelessWidget {
           _paymentSection(),
           if (history.status == BookingStatus.done) ...[
             const SizedBox(height: 20),
-            GradientButton(
-              label: 'Beri Feedback',
-              icon: Icons.rate_review_outlined,
-              onPressed: () =>
-                  context.push(Routes.feedbackCreate, extra: history.id),
-            ),
+            _feedbackButton(context, ref),
           ],
         ],
+      ),
+    );
+  }
+
+  /// Tombol feedback: "Lihat Feedback" bila sudah dinilai (→ halaman hasil),
+  /// atau "Beri Feedback" bila belum (→ form). Saat status masih dimuat,
+  /// tampilkan default "Beri Feedback".
+  Widget _feedbackButton(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(feedbackDetailProvider(history.id));
+    final hasFeedback = async.value != null;
+    return GradientButton(
+      label: hasFeedback ? 'Lihat Feedback' : 'Beri Feedback',
+      icon: hasFeedback ? Icons.visibility_outlined : Icons.rate_review_outlined,
+      onPressed: () => context.push(
+        hasFeedback ? Routes.feedbackDetail : Routes.feedbackCreate,
+        extra: history.id,
       ),
     );
   }

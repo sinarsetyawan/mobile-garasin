@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../models/models.dart';
 import 'repositories.dart';
 
 /// Thrown when the feedback backend returns a non-success response so screens
@@ -50,6 +51,22 @@ class ApiFeedbackRepository implements FeedbackRepository {
       throw FeedbackException(_message(body, 'Gagal memeriksa feedback'));
     }
     return _asMap(body['data'])['exists'] == true;
+  }
+
+  @override
+  Future<FeedbackResult?> getByTransaksi(String transaksiId) async {
+    try {
+      final res = await _dio.get('/api/feedback/$transaksiId');
+      final body = _asMap(res.data);
+      if (res.statusCode != 200 || body['status'] != true) return null;
+      final data = body['data'];
+      if (data is! Map) return null;
+      return FeedbackResult.fromJson(data.cast<String, dynamic>());
+    } on DioException catch (e) {
+      // 404 = belum ada feedback untuk transaksi ini.
+      if (e.response?.statusCode == 404) return null;
+      rethrow;
+    }
   }
 
   // ---------------------------------------------------------------------------

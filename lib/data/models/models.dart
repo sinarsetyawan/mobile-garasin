@@ -969,3 +969,60 @@ class PromoPage {
     required this.hasMore,
   });
 }
+
+// ---------------------------------------------------------------------------
+// Feedback
+// ---------------------------------------------------------------------------
+
+/// Rating satu aspek layanan pada hasil feedback.
+class FeedbackRating {
+  final String kategori;
+  final int rating;
+
+  const FeedbackRating({required this.kategori, required this.rating});
+
+  factory FeedbackRating.fromJson(Map<String, dynamic> json) => FeedbackRating(
+        kategori: (json['kategori'] ?? '') as String,
+        rating: (json['rating'] as num?)?.toInt() ?? 0,
+      );
+}
+
+/// Hasil feedback pelanggan untuk sebuah transaksi, termasuk balasan cabang.
+class FeedbackResult {
+  final String transaksiId;
+  final List<FeedbackRating> ratings;
+  final String? komentar;
+  final String? balasan; // tanggapan cabang
+  final String status; // OPEN / RESOLVED / CLOSED
+  final double avgRating;
+
+  const FeedbackResult({
+    required this.transaksiId,
+    required this.ratings,
+    this.komentar,
+    this.balasan,
+    this.status = 'OPEN',
+    this.avgRating = 0,
+  });
+
+  factory FeedbackResult.fromJson(Map<String, dynamic> json) {
+    final raw = json['ratings'];
+    return FeedbackResult(
+      transaksiId: '${json['transaksiId'] ?? ''}',
+      ratings: raw is List
+          ? raw
+              .whereType<Map>()
+              .map((e) => FeedbackRating.fromJson(e.cast<String, dynamic>()))
+              .toList()
+          : const [],
+      komentar: (json['komentar'] as String?)?.isEmpty ?? true
+          ? null
+          : json['komentar'] as String,
+      balasan: (json['balasan'] as String?)?.isEmpty ?? true
+          ? null
+          : json['balasan'] as String,
+      status: (json['status'] ?? 'OPEN') as String,
+      avgRating: (json['avgRating'] as num?)?.toDouble() ?? 0,
+    );
+  }
+}

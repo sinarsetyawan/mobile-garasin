@@ -45,6 +45,11 @@ final promoRepositoryProvider =
 final feedbackRepositoryProvider =
     Provider<FeedbackRepository>((ref) => ApiFeedbackRepository(ref.watch(dioProvider)));
 
+/// Hasil feedback pelanggan untuk sebuah transaksi (null bila belum ada).
+final feedbackDetailProvider =
+    FutureProvider.family<FeedbackResult?, String>((ref, transaksiId) =>
+        ref.watch(feedbackRepositoryProvider).getByTransaksi(transaksiId));
+
 /// Biometric (fingerprint / Face ID) auth + encrypted credential storage.
 final biometricServiceProvider =
     Provider<BiometricService>((ref) => BiometricService());

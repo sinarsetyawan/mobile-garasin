@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/gradient_button.dart';
@@ -49,10 +51,12 @@ class _FeedbackCreateScreenState extends ConsumerState<FeedbackCreateScreen> {
             komentar: _komentarCtrl.text.trim(),
           );
       if (!mounted) return;
+      // Segarkan cache detail lalu pindah ke halaman hasil (read-only).
+      ref.invalidate(feedbackDetailProvider(widget.transaksiId));
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Terima kasih atas feedback Anda!')),
       );
-      Navigator.of(context).pop(true);
+      context.pushReplacement(Routes.feedbackDetail, extra: widget.transaksiId);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

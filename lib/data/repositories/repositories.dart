@@ -270,4 +270,8 @@ abstract class FeedbackRepository {
 
   /// Apakah transaksi sudah pernah difeedback.
   Future<bool> exists(String transaksiId);
+
+  /// Hasil feedback pelanggan untuk sebuah transaksi (rating tiap aspek,
+  /// komentar, status, balasan cabang). `null` bila belum ada feedback.
+  Future<FeedbackResult?> getByTransaksi(String transaksiId);
 }
