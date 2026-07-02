@@ -10,6 +10,7 @@ import '../data/repositories/api_antrian_repository.dart';
 import '../data/repositories/api_auth_repository.dart';
 import '../data/repositories/api_booking_repository.dart';
 import '../data/repositories/api_history_repository.dart';
+import '../data/repositories/api_feedback_repository.dart';
 import '../data/repositories/api_notification_repository.dart';
 import '../data/repositories/api_promo_repository.dart';
 import '../data/repositories/api_reminder_repository.dart';
@@ -41,6 +42,8 @@ final fcmServiceProvider =
     Provider<FcmService>((ref) => FcmService(ref.watch(dioProvider)));
 final promoRepositoryProvider =
     Provider<PromoRepository>((ref) => ApiPromoRepository(ref.watch(dioProvider)));
+final feedbackRepositoryProvider =
+    Provider<FeedbackRepository>((ref) => ApiFeedbackRepository(ref.watch(dioProvider)));
 
 /// Biometric (fingerprint / Face ID) auth + encrypted credential storage.
 final biometricServiceProvider =

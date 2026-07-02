@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/glass_card.dart';
+import '../../core/widgets/gradient_button.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../data/models/models.dart';
 
@@ -74,6 +77,15 @@ class HistoryServiceDetailScreen extends StatelessWidget {
           ],
           const SizedBox(height: 16),
           _paymentSection(),
+          if (history.status == BookingStatus.done) ...[
+            const SizedBox(height: 20),
+            GradientButton(
+              label: 'Beri Feedback',
+              icon: Icons.rate_review_outlined,
+              onPressed: () =>
+                  context.push(Routes.feedbackCreate, extra: history.id),
+            ),
+          ],
         ],
       ),
     );

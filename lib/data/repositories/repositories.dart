@@ -245,3 +245,29 @@ abstract class PromoRepository {
     int limit = 10,
   });
 }
+
+// ---------------------------------------------------------------------------
+// Feedback
+// ---------------------------------------------------------------------------
+
+/// Aspek layanan yang dinilai pelanggan (kode → label). Mirror konstanta
+/// FeedbackKategori di backend Java/Go.
+const feedbackKategori = <String, String>{
+  'PELAYANAN_KASIR': 'Pelayanan kasir',
+  'KECEPATAN_SERVIS': 'Kecepatan servis',
+  'KERAMAHAN_MEKANIK': 'Keramahan mekanik',
+  'KEBERSIHAN_BENGKEL': 'Kebersihan bengkel',
+};
+
+abstract class FeedbackRepository {
+  /// Kirim feedback untuk sebuah transaksi selesai. [ratings] memetakan tiap
+  /// kode kategori ke rating 1–5; seluruh aspek wajib dinilai.
+  Future<void> submit({
+    required String transaksiId,
+    required Map<String, int> ratings,
+    String? komentar,
+  });
+
+  /// Apakah transaksi sudah pernah difeedback.
+  Future<bool> exists(String transaksiId);
+}

@@ -26,6 +26,7 @@ class Routes {
   static const historyServiceDetail = '/history/service/detail';
   static const historyPenjualan = '/history/penjualan';
   static const historyPenjualanDetail = '/history/penjualan/detail';
+  static const feedbackCreate = '/feedback/create';
   static const profileDetail = '/profile/saya';
   static const membership = '/profile/membership';
   static const myVehicles = '/profile/vehicles';
