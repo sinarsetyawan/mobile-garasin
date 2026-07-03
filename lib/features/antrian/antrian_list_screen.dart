@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/status_chip.dart';
@@ -21,7 +22,10 @@ class AntrianHistoryScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Riwayat Antrian'), toolbarHeight: 64),
       body: history.when(
         loading: () => const SkeletonList(itemCount: 5, itemHeight: 110),
-        error: (e, _) => Center(child: Text('$e')),
+        error: (e, _) => ErrorRetry(
+          error: e,
+          onRetry: () => ref.invalidate(antrianHistoryProvider),
+        ),
         data: (items) {
           if (items.isEmpty) {
             return const EmptyState(

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../data/models/models.dart';
@@ -23,7 +24,10 @@ class CabangInfoScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Informasi Cabang'), toolbarHeight: 64),
       body: cabang.when(
         loading: () => const SkeletonList(itemHeight: 132),
-        error: (e, _) => Center(child: Text('$e')),
+        error: (e, _) => ErrorRetry(
+          error: e,
+          onRetry: () => ref.invalidate(bengkelProvider),
+        ),
         data: (list) {
           if (list.isEmpty) {
             return const EmptyState(

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../data/models/models.dart';
@@ -31,7 +32,10 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
       appBar: AppBar(title: const Text('Notifikasi')),
       body: notifs.when(
         loading: () => const SkeletonList(itemHeight: 88),
-        error: (e, _) => Center(child: Text('$e')),
+        error: (e, _) => ErrorRetry(
+          error: e,
+          onRetry: () => ref.invalidate(notificationListProvider),
+        ),
         data: (data) {
           if (data.items.isEmpty) {
             return const EmptyState(

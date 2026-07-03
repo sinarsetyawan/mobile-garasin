@@ -6,6 +6,7 @@ import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/gradients.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../data/models/models.dart';
@@ -31,7 +32,10 @@ class AntrianScreen extends ConsumerWidget {
       ),
       body: antrian.when(
         loading: () => const SkeletonList(itemCount: 3, itemHeight: 120),
-        error: (e, _) => Center(child: Text('$e')),
+        error: (e, _) => ErrorRetry(
+          error: e,
+          onRetry: () => ref.invalidate(antrianProvider),
+        ),
         data: (a) {
           if (a == null) {
             return const EmptyState(

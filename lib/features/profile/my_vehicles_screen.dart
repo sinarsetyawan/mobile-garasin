@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/models/models.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../providers/app_providers.dart';
@@ -25,7 +26,10 @@ class MyVehiclesScreen extends ConsumerWidget {
       // ),
       body: vehicles.when(
         loading: () => const SkeletonList(itemHeight: 230),
-        error: (e, _) => Center(child: Text('$e')),
+        error: (e, _) => ErrorRetry(
+          error: e,
+          onRetry: () => ref.invalidate(vehiclesProvider),
+        ),
         data: (list) {
           if (list.isEmpty) {
             return const EmptyState(

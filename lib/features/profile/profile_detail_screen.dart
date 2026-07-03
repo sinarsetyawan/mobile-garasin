@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../providers/app_providers.dart';
@@ -19,7 +20,10 @@ class ProfileDetailScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Profil Saya'), toolbarHeight: 64),
       body: profile.when(
         loading: () => const SkeletonList(itemHeight: 64),
-        error: (e, _) => Center(child: Text('$e')),
+        error: (e, _) => ErrorRetry(
+          error: e,
+          onRetry: () => ref.invalidate(profileProvider),
+        ),
         data: (c) => RefreshIndicator(
           onRefresh: () async => ref.invalidate(profileProvider),
           child: ListView(

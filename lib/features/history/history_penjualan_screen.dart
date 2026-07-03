@@ -6,6 +6,7 @@ import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/status_chip.dart';
@@ -22,7 +23,10 @@ class HistoryPenjualanScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Riwayat Pembelian')),
       body: sales.when(
         loading: () => const SkeletonList(),
-        error: (e, _) => Center(child: Text('$e')),
+        error: (e, _) => ErrorRetry(
+          error: e,
+          onRetry: () => ref.invalidate(saleHistoryProvider),
+        ),
         data: (list) {
           if (list.isEmpty) {
             return const EmptyState(

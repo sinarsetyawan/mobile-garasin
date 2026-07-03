@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/status_chip.dart';
@@ -20,7 +21,10 @@ class ReminderScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Reminder Kendaraan')),
       body: reminders.when(
         loading: () => const SkeletonList(),
-        error: (e, _) => Center(child: Text('$e')),
+        error: (e, _) => ErrorRetry(
+          error: e,
+          onRetry: () => ref.invalidate(remindersProvider),
+        ),
         data: (list) {
           if (list.isEmpty) {
             return const EmptyState(

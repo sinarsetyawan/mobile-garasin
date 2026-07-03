@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../providers/app_providers.dart';
 
 /// Scaffold with a modern floating bottom navigation for the 5 main tabs.
 class MainShell extends ConsumerWidget {
@@ -18,27 +17,10 @@ class MainShell extends ConsumerWidget {
     (_NavItem(icon: Icons.person_rounded, label: 'Akun', branchIndex: 4)),
   ];
 
-  /// Refetch the tapped tab's data so a kept-alive (indexedStack) branch still
-  /// consumes the API fresh on each tap.
-  void _invalidateForTab(WidgetRef ref, int index) {
-    switch (index) {
-      case 0: // Home
-        ref.invalidate(vehiclesProvider);
-        ref.invalidate(promosProvider);
-        ref.invalidate(unreadCountProvider);
-      case 1: // Booking
-        ref.invalidate(bookingListProvider(BookingGroup.aktif));
-        ref.invalidate(bookingListProvider(BookingGroup.riwayat));
-      case 2: // Antrian
-        ref.invalidate(antrianProvider);
-      case 3: // Informasi Cabang
-        ref.invalidate(bengkelProvider);
-      // case 4 (Profil): no API-backed data to refetch.
-    }
-  }
-
-  void _onTap(WidgetRef ref, int index) {
-    _invalidateForTab(ref, index);
+  /// Pindah tab TIDAK lagi me-refetch data — tiap tab fetch sekali saat pertama
+  /// dibuka lalu memakai cache. Data hanya di-hit ulang lewat refresh manual
+  /// (pull-to-refresh / tombol "Coba Lagi") atau saat ganti tenant.
+  void _onTap(int index) {
     navigationShell.goBranch(
       index,
       initialLocation: index == navigationShell.currentIndex,
@@ -72,7 +54,7 @@ class MainShell extends ConsumerWidget {
                 _NavButton(
                   item: item,
                   selected: navigationShell.currentIndex == item.branchIndex,
-                  onTap: () => _onTap(ref, item.branchIndex),
+                  onTap: () => _onTap(item.branchIndex),
                 ),
             ],
           ),

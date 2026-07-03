@@ -73,8 +73,12 @@ Dio buildDio(TokenStore tokenStore) {
   final dio = Dio(
     BaseOptions(
       baseUrl: apiBaseUrl,
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 15),
+      // Beri server waktu sampai 1 menit untuk merespons; lewat itu request
+      // dibatalkan (timeout) dan TIDAK di-hit ulang otomatis — user perlu
+      // refresh manual (pull-to-refresh / tombol "Coba Lagi").
+      connectTimeout: const Duration(minutes: 1),
+      receiveTimeout: const Duration(minutes: 1),
+      sendTimeout: const Duration(minutes: 1),
       contentType: Headers.jsonContentType,
       // Let us handle non-2xx ourselves so we can read the error message.
       validateStatus: (status) => status != null && status < 500,

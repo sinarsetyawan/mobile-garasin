@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/network/api_error.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/glass_card.dart';
@@ -136,7 +137,7 @@ class _JadwalSection extends ConsumerWidget {
     final jadwal = ref.watch(cabangOperasionalProvider(cabangId));
     return jadwal.when(
       loading: () => const SkeletonList(itemCount: 7, itemHeight: 28),
-      error: (e, _) => Text('$e',
+      error: (e, _) => Text(friendlyApiError(e),
           style: const TextStyle(color: AppColors.textMuted, fontSize: 13)),
       data: (list) {
         if (list.isEmpty) {
@@ -180,7 +181,7 @@ class _LiburSection extends ConsumerWidget {
     final libur = ref.watch(cabangLiburProvider(cabangId));
     return libur.when(
       loading: () => const SkeletonList(itemCount: 3, itemHeight: 28),
-      error: (e, _) => Text('$e',
+      error: (e, _) => Text(friendlyApiError(e),
           style: const TextStyle(color: AppColors.textMuted, fontSize: 13)),
       data: (list) {
         if (list.isEmpty) {

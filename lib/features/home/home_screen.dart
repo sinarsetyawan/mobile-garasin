@@ -349,17 +349,6 @@ class _PromoBanner extends StatelessWidget {
 class _QuickMenu extends ConsumerWidget {
   const _QuickMenu();
 
-  /// Refetch (invalidate) the destination screen's data when the matching menu
-  /// icon is tapped, so it always consumes the API fresh.
-  static final _refreshOnTap = <String, void Function(WidgetRef)>{
-    Routes.bookingCreate: (ref) => ref.invalidate(bengkelProvider),
-    Routes.antrian: (ref) => ref.invalidate(antrianProvider),
-    Routes.historyService: (ref) => ref.invalidate(serviceHistoryProvider),
-    Routes.historyPenjualan: (ref) => ref.invalidate(saleHistoryProvider),
-    Routes.reminder: (ref) => ref.invalidate(remindersProvider),
-    Routes.cabangInfo: (ref) => ref.invalidate(bengkelProvider),
-  };
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final items = <(IconData, String, String)>[
@@ -384,7 +373,6 @@ class _QuickMenu extends ConsumerWidget {
             GlassCard(
               padding: const EdgeInsets.all(8),
               onTap: () {
-                _refreshOnTap[route]?.call(ref);
                 if (route == Routes.bookingCreate ||
                     route == Routes.historyService ||
                     route == Routes.historyPenjualan ||

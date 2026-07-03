@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/gradient_button.dart';
 import '../../data/models/models.dart';
@@ -154,7 +155,10 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
     final bengkel = ref.watch(bengkelProvider);
     return bengkel.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => Center(child: Text('$e')),
+      error: (e, _) => ErrorRetry(
+        error: e,
+        onRetry: () => ref.invalidate(bengkelProvider),
+      ),
       data: (list) {
         if (list.isEmpty) {
           return const Center(

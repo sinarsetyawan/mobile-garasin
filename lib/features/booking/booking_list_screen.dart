@@ -7,6 +7,7 @@ import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/status_chip.dart';
@@ -95,7 +96,10 @@ class _BookingTabState extends ConsumerState<_BookingTab>
     final state = ref.watch(bookingListProvider(widget.group));
     return state.when(
       loading: () => const SkeletonList(),
-      error: (e, _) => Center(child: Text('$e')),
+      error: (e, _) => ErrorRetry(
+        error: e,
+        onRetry: () => ref.invalidate(bookingListProvider(widget.group)),
+      ),
       data: (data) {
         if (data.items.isEmpty) {
           return EmptyState(
