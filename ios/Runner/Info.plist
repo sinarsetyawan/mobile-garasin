@@ -28,7 +28,10 @@
 	<true/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
-		<key>NSAllowsArbitraryLoads</key>
+		<!-- Hanya izinkan HTTP ke jaringan lokal/IP privat (localhost, 10.x, 192.168.x)
+		     untuk backend dev. ATS tetap aktif untuk domain publik, sehingga build
+		     rilis dipaksa memakai HTTPS. -->
+		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>

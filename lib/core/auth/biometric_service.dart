@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:biometric_storage/biometric_storage.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/error_codes.dart' as auth_error;
@@ -26,27 +29,51 @@ enum BiometricAuthResult {
   lockedOut,
 }
 
-/// Wraps device biometric authentication ([LocalAuthentication]) together with
-/// encrypted credential storage ([FlutterSecureStorage]).
+/// Wraps device biometric authentication together with **auth-bound** credential
+/// storage.
 ///
-/// Because the backend session is not persisted across app restarts, biometric
-/// login works by securely remembering the last successful login credentials
-/// and replaying them after the device biometric is verified.
+/// The login password is kept in [BiometricStorage] (Android Keystore / iOS
+/// Keychain) with `authenticationRequired: true`, so the OS only decrypts it
+/// *after* a successful biometric check — the gate is cryptographic, not merely
+/// a UI check. A separate, non-secret marker in [FlutterSecureStorage] records
+/// whether biometric login is enabled, so we can show the fingerprint icon
+/// without triggering a biometric prompt.
+///
+/// [LocalAuthentication] is still used for the explicit "confirm it's you" step
+/// when enabling the feature from Settings.
 class BiometricService {
   BiometricService({
     LocalAuthentication? auth,
-    FlutterSecureStorage? storage,
+    BiometricStorage? vault,
+    FlutterSecureStorage? markerStorage,
   })  : _auth = auth ?? LocalAuthentication(),
-        _storage = storage ??
+        _vault = vault ?? BiometricStorage(),
+        _marker = markerStorage ??
             const FlutterSecureStorage(
               aOptions: AndroidOptions(encryptedSharedPreferences: true),
             );
 
   final LocalAuthentication _auth;
-  final FlutterSecureStorage _storage;
+  final BiometricStorage _vault;
+  final FlutterSecureStorage _marker;
 
-  static const _kId = 'bio_id';
-  static const _kPassword = 'bio_pw';
+  /// Name of the biometric-protected storage file holding the credentials JSON.
+  static const _kVaultKey = 'bio_credentials';
+
+  /// Non-secret flag ("1") that tells the login screen biometric is enabled.
+  static const _kEnabledMarker = 'bio_enabled';
+
+  static const _promptInfo = PromptInfo(
+    androidPromptInfo: AndroidPromptInfo(
+      title: 'Masuk dengan biometrik',
+      subtitle: 'Verifikasi sidik jari / Face ID untuk melanjutkan',
+      negativeButton: 'Batal',
+    ),
+    iosPromptInfo: IosPromptInfo(
+      saveTitle: 'Verifikasi untuk menyimpan login biometrik',
+      accessTitle: 'Verifikasi untuk masuk',
+    ),
+  );
 
   /// True when the device has biometric hardware that can be used.
   Future<bool> isDeviceSupported() async {
@@ -59,29 +86,59 @@ class BiometricService {
     }
   }
 
-  /// Persist the credentials so future biometric logins can replay them.
+  Future<BiometricStorageFile> _storage() => _vault.getStorage(
+        _kVaultKey,
+        options: StorageFileInitOptions(authenticationRequired: true),
+      );
+
+  /// Persist the credentials in biometric-protected storage so future logins can
+  /// replay them only after a successful biometric check.
   Future<void> saveCredentials(String id, String password) async {
-    await _storage.write(key: _kId, value: id);
-    await _storage.write(key: _kPassword, value: password);
+    final store = await _storage();
+    await store.write(
+      jsonEncode({'id': id, 'password': password}),
+      promptInfo: _promptInfo,
+    );
+    await _marker.write(key: _kEnabledMarker, value: '1');
   }
 
-  /// Returns the stored credentials, or null if none have been saved.
+  /// Reads the stored credentials. **Triggers a biometric prompt** — the OS only
+  /// releases the secret after a successful check. Returns null if biometric is
+  /// not enabled, or if the check was cancelled / failed.
   Future<BiometricCredentials?> readCredentials() async {
-    final id = await _storage.read(key: _kId);
-    final password = await _storage.read(key: _kPassword);
-    if (id == null || password == null) return null;
-    return (id: id, password: password);
+    if (!await isEnabled()) return null;
+    try {
+      final store = await _storage();
+      final raw = await store.read(promptInfo: _promptInfo);
+      if (raw == null || raw.isEmpty) return null;
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      final id = map['id'] as String?;
+      final password = map['password'] as String?;
+      if (id == null || password == null) return null;
+      return (id: id, password: password);
+    } on AuthException {
+      // User cancelled / locked out / failed — treat as "no credentials".
+      return null;
+    } catch (_) {
+      return null;
+    }
   }
 
-  /// Remove stored credentials (e.g. on logout).
+  /// Remove stored credentials (e.g. on logout or when disabling the feature).
   Future<void> clearCredentials() async {
-    await _storage.delete(key: _kId);
-    await _storage.delete(key: _kPassword);
+    await _marker.delete(key: _kEnabledMarker);
+    try {
+      final store = await _storage();
+      await store.delete();
+    } catch (_) {
+      // Best-effort: the marker is already gone, so login won't offer biometric.
+    }
   }
 
-  /// True when biometric login is enabled (credentials have been stored via
-  /// the Settings toggle).
-  Future<bool> isEnabled() async => await readCredentials() != null;
+  /// True when biometric login is enabled. Reads only the non-secret marker, so
+  /// it does NOT trigger a biometric prompt.
+  Future<bool> isEnabled() async =>
+      (await _marker.read(key: _kEnabledMarker)) == '1';
 
   /// True when biometric login can be offered on the login screen: the device
   /// supports it AND the user has enabled it.
@@ -91,6 +148,7 @@ class BiometricService {
   }
 
   /// Prompt the user for biometric authentication and report a precise outcome.
+  /// Used for the explicit "confirm it's you" step when enabling the feature.
   Future<BiometricAuthResult> authenticate() async {
     try {
       final ok = await _auth.authenticate(

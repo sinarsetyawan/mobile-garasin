@@ -128,9 +128,16 @@ class SessionNotifier extends Notifier<SessionState> {
     // Hapus device token di backend dulu (DELETE butuh JWT yang masih aktif).
     await ref.read(fcmServiceProvider).clearToken();
     await _authRepo.logout();
-    // Biometric credentials sengaja TIDAK dihapus di sini agar ikon fingerprint
-    // tetap muncul di login screen setelah logout. Kredensial hanya dihapus saat
-    // user menonaktifkan biometrik dari Settings (clearCredentials di sana).
+    // Logout eksplisit menghapus kredensial biometrik tersimpan supaya password
+    // yang tersimpan di perangkat tidak bisa dipakai orang lain untuk login ulang.
+    await ref.read(biometricServiceProvider).clearCredentials();
+    state = const SessionState();
+  }
+
+  /// Mereset sesi lokal tanpa memanggil backend. Dipakai saat token benar-benar
+  /// kadaluarsa (refresh gagal); token sudah dibersihkan oleh interceptor. Kredensial
+  /// biometrik sengaja dibiarkan agar user bisa login ulang lewat sidik jari / Face ID.
+  void expireSession() {
     state = const SessionState();
   }
 

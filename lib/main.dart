@@ -7,7 +7,9 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'core/network/api_client.dart';
 import 'core/network/fcm_service.dart';
 import 'core/router/app_router.dart';
+import 'core/router/routes.dart';
 import 'core/theme/app_theme.dart';
+import 'providers/app_providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,8 +29,29 @@ Future<void> main() async {
   runApp(const ProviderScope(child: GarasinApp()));
 }
 
-class GarasinApp extends StatelessWidget {
+class GarasinApp extends ConsumerStatefulWidget {
   const GarasinApp({super.key});
+
+  @override
+  ConsumerState<GarasinApp> createState() => _GarasinAppState();
+}
+
+class _GarasinAppState extends ConsumerState<GarasinApp> {
+  @override
+  void initState() {
+    super.initState();
+    // Saat refresh token gagal, reset sesi dan kembali ke halaman login.
+    onSessionExpired = () {
+      ref.read(sessionProvider.notifier).expireSession();
+      appRouter.go(Routes.login);
+    };
+  }
+
+  @override
+  void dispose() {
+    onSessionExpired = null;
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

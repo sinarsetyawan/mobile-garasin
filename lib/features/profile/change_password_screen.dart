@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:screen_protector/screen_protector.dart';
 
 import '../../core/widgets/gradient_button.dart';
 
@@ -18,7 +19,15 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   bool _loading = false;
 
   @override
+  void initState() {
+    super.initState();
+    // Cegah screenshot / tampil di app-switcher saat mengubah password.
+    ScreenProtector.preventScreenshotOn();
+  }
+
+  @override
   void dispose() {
+    ScreenProtector.preventScreenshotOff();
     _old.dispose();
     _new.dispose();
     _confirm.dispose();

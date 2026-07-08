@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:screen_protector/screen_protector.dart';
 
-import '../../core/auth/biometric_service.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/garasin_logo.dart';
@@ -27,6 +27,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   void initState() {
     super.initState();
+    // Cegah screenshot / tampil di app-switcher untuk melindungi kredensial.
+    ScreenProtector.preventScreenshotOn();
     _checkBiometric();
   }
 
@@ -41,6 +43,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   void dispose() {
+    ScreenProtector.preventScreenshotOff();
     _idCtrl.dispose();
     _pwCtrl.dispose();
     super.dispose();
@@ -75,10 +78,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _loginWithBiometric() async {
     final biometric = ref.read(biometricServiceProvider);
-    // Need a previous successful password login to have stored credentials.
-    final creds = await biometric.readCredentials();
-    if (!mounted) return;
-    if (creds == null) {
+    // Butuh login password sukses sebelumnya agar kredensial tersimpan.
+    if (!await biometric.isEnabled()) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -87,9 +89,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       );
       return;
     }
-    final result = await biometric.authenticate();
+    // Membaca kredensial memunculkan prompt biometrik OS (gerbang sesungguhnya).
+    // Null berarti dibatalkan / gagal / terkunci.
+    final creds = await biometric.readCredentials();
     if (!mounted) return;
-    if (result != BiometricAuthResult.success) {
+    if (creds == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Autentikasi sidik jari dibatalkan')),
       );
