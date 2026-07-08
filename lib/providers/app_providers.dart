@@ -90,11 +90,26 @@ class SessionNotifier extends Notifier<SessionState> {
 
   Future<LoginResult> login(String identifier, String password) async {
     final result = await _authRepo.login(identifier, password);
+
+    Tenant? activeTenant =
+        result.requiresTenantSelection ? null : result.tenantOptions.firstOrNull;
+
+    if (result.requiresTenantSelection) {
+      // Auto-select bengkel yang sama dengan login terakhir (bila masih jadi
+      // salah satu membership), jadi user tidak perlu memilih setiap login.
+      final lastId = ref.read(tokenStoreProvider).lastTenantId;
+      final remembered = lastId == null
+          ? null
+          : result.tenantOptions.where((t) => t.id == lastId).firstOrNull;
+      if (remembered != null) {
+        activeTenant = await _authRepo.selectTenant(remembered.id);
+      }
+    }
+
     state = state.copyWith(
       customer: result.customer,
       tenants: result.tenantOptions,
-      activeTenant:
-          result.requiresTenantSelection ? null : result.tenantOptions.firstOrNull,
+      activeTenant: activeTenant,
     );
     // Daftarkan FCM device token + pasang listener (best-effort, tidak memblok login).
     final fcm = ref.read(fcmServiceProvider);
@@ -105,6 +120,7 @@ class SessionNotifier extends Notifier<SessionState> {
 
   Future<void> selectTenant(Tenant tenant) async {
     final active = await _authRepo.selectTenant(tenant.id);
+    ref.read(tokenStoreProvider).setLastTenantId(active.id);
     state = state.copyWith(activeTenant: active);
   }
 

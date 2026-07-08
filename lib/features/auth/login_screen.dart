@@ -46,11 +46,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
-  void _goAfterLogin(bool requiresTenantSelection) {
-    if (requiresTenantSelection) {
-      context.go(Routes.tenantSelection);
-    } else {
+  void _goAfterLogin() {
+    if (ref.read(sessionProvider).hasActiveTenant) {
       context.go(Routes.home);
+    } else {
+      context.go(Routes.tenantSelection);
     }
   }
 
@@ -58,12 +58,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
     try {
-      final result = await ref
+      await ref
           .read(sessionProvider.notifier)
           .login(_idCtrl.text.trim(), _pwCtrl.text);
       if (!mounted) return;
       setState(() => _loading = false);
-      _goAfterLogin(result.requiresTenantSelection);
+      _goAfterLogin();
     } catch (e) {
       if (!mounted) return;
       setState(() => _loading = false);
@@ -97,12 +97,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
     setState(() => _loading = true);
     try {
-      final result = await ref
+      await ref
           .read(sessionProvider.notifier)
           .login(creds.id, creds.password);
       if (!mounted) return;
       setState(() => _loading = false);
-      _goAfterLogin(result.requiresTenantSelection);
+      _goAfterLogin();
     } catch (e) {
       if (!mounted) return;
       setState(() => _loading = false);

@@ -29,15 +29,29 @@ class TokenStore {
 
   static const _kAccess = 'jwt_access';
   static const _kRefresh = 'jwt_refresh';
+  static const _kLastTenant = 'last_tenant_id';
 
   String? accessToken;
   String? refreshToken;
+  String? lastTenantId;
 
   /// Loads any persisted tokens into memory. Call once at startup before the
   /// first authenticated request.
   Future<void> hydrate() async {
     accessToken = await _storage.read(key: _kAccess);
     refreshToken = await _storage.read(key: _kRefresh);
+    lastTenantId = await _storage.read(key: _kLastTenant);
+  }
+
+  /// Remembers the last tenant the user selected, so the next login can
+  /// auto-select it instead of forcing the picker again.
+  void setLastTenantId(String? tenantId) {
+    lastTenantId = tenantId;
+    if (tenantId == null) {
+      _storage.delete(key: _kLastTenant);
+    } else {
+      _storage.write(key: _kLastTenant, value: tenantId);
+    }
   }
 
   void setTokens({String? access, String? refresh}) {
@@ -61,6 +75,8 @@ class TokenStore {
     refreshToken = null;
     _storage.delete(key: _kAccess);
     _storage.delete(key: _kRefresh);
+    // lastTenantId sengaja TIDAK dihapus di sini agar bengkel aktif tetap
+    // diingat lintas sesi login/logout, bukan cuma dalam satu sesi.
   }
 }
 
