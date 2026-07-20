@@ -20,7 +20,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 const String _devBaseUrl = 'http://10.0.2.2:8083';
 
 /// Domain backend produksi. GANTI ke domain asli sebelum rilis.
-const String _prodBaseUrl = 'https://api.garasin.id';
+const String _prodBaseUrl = 'https://go.garasin.com';
 
 /// Override manual lewat `--dart-define=API_BASE_URL=...` (berlaku di dev & rilis).
 const String _envBaseUrl = String.fromEnvironment('API_BASE_URL');
