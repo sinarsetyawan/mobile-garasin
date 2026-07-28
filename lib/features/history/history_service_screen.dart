@@ -9,6 +9,7 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/gradient_scaffold.dart';
+import '../../core/widgets/history_search_bar.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../data/models/models.dart';
@@ -24,15 +25,24 @@ class HistoryServiceScreen extends ConsumerStatefulWidget {
 
 class _HistoryServiceScreenState extends ConsumerState<HistoryServiceScreen> {
   String _filter = 'Semua';
+  String _query = '';
+  DateTimeRange? _range;
   static const _filters = ['Semua', 'Selesai', 'Dibatalkan'];
 
   @override
   Widget build(BuildContext context) {
-    final history = ref.watch(serviceHistoryProvider);
+    final history = ref.watch(serviceHistoryProvider(
+        (q: _query, start: _range?.start, end: _range?.end)));
     return GradientScaffold(
       title: 'Riwayat Service',
       body: Column(
         children: [
+          HistorySearchBar(
+            hintText: 'Cari kode transaksi...',
+            onQueryChanged: (q) => setState(() => _query = q),
+            range: _range,
+            onRangeChanged: (r) => setState(() => _range = r),
+          ),
           _FilterBar(
             filters: _filters,
             selected: _filter,

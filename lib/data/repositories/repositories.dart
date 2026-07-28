@@ -173,21 +173,37 @@ class MockAntrianRepository implements AntrianRepository {
 // ---------------------------------------------------------------------------
 
 abstract class HistoryRepository {
-  Future<List<ServiceHistory>> services();
-  Future<List<SaleHistory>> sales();
+  Future<List<ServiceHistory>> services({String? q, DateTime? start, DateTime? end});
+  Future<List<SaleHistory>> sales({String? q, DateTime? start, DateTime? end});
+  Future<ServiceHistory> serviceById(String id);
+  Future<SaleHistory> saleById(String id);
 }
 
 class MockHistoryRepository implements HistoryRepository {
   @override
-  Future<List<ServiceHistory>> services() async {
+  Future<List<ServiceHistory>> services({String? q, DateTime? start, DateTime? end}) async {
     await Future.delayed(_delay);
     return MockData.serviceHistory;
   }
 
   @override
-  Future<List<SaleHistory>> sales() async {
+  Future<List<SaleHistory>> sales({String? q, DateTime? start, DateTime? end}) async {
     await Future.delayed(_delay);
     return MockData.saleHistory;
+  }
+
+  @override
+  Future<ServiceHistory> serviceById(String id) async {
+    await Future.delayed(_delay);
+    return MockData.serviceHistory.firstWhere((e) => e.id == id,
+        orElse: () => MockData.serviceHistory.first);
+  }
+
+  @override
+  Future<SaleHistory> saleById(String id) async {
+    await Future.delayed(_delay);
+    return MockData.saleHistory.firstWhere((e) => e.id == id,
+        orElse: () => MockData.saleHistory.first);
   }
 }
 

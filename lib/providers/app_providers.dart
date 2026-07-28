@@ -40,7 +40,7 @@ final reminderRepositoryProvider =
 final notificationRepositoryProvider =
     Provider<NotificationRepository>((ref) => ApiNotificationRepository(ref.watch(dioProvider)));
 final fcmServiceProvider =
-    Provider<FcmService>((ref) => FcmService(ref.watch(dioProvider)));
+    Provider<FcmService>((ref) => FcmService(ref.watch(dioProvider), ref));
 final promoRepositoryProvider =
     Provider<PromoRepository>((ref) => ApiPromoRepository(ref.watch(dioProvider)));
 final feedbackRepositoryProvider =
@@ -327,11 +327,20 @@ final antrianHistoryProvider = FutureProvider<List<Antrian>>((ref) {
   return ref.watch(antrianRepositoryProvider).history();
 });
 
-final serviceHistoryProvider = FutureProvider<List<ServiceHistory>>(
-    (ref) => ref.watch(historyRepositoryProvider).services());
+/// Filter params for the service/sales history search + date-range UI.
+typedef HistoryFilter = ({String q, DateTime? start, DateTime? end});
 
-final saleHistoryProvider = FutureProvider<List<SaleHistory>>(
-    (ref) => ref.watch(historyRepositoryProvider).sales());
+const kNoHistoryFilter = (q: '', start: null, end: null);
+
+final serviceHistoryProvider =
+    FutureProvider.family<List<ServiceHistory>, HistoryFilter>((ref, f) => ref
+        .watch(historyRepositoryProvider)
+        .services(q: f.q, start: f.start, end: f.end));
+
+final saleHistoryProvider =
+    FutureProvider.family<List<SaleHistory>, HistoryFilter>((ref, f) => ref
+        .watch(historyRepositoryProvider)
+        .sales(q: f.q, start: f.start, end: f.end));
 
 final remindersProvider = FutureProvider<List<Reminder>>(
     (ref) => ref.watch(reminderRepositoryProvider).list());

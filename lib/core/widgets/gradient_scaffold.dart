@@ -56,7 +56,7 @@ class GradientScaffold extends StatelessWidget {
         sheetPadding == null ? body : Padding(padding: sheetPadding!, child: body);
 
     return Scaffold(
-      backgroundColor: AppColors.deepNavy,
+      backgroundColor: AppColors.royalBlue,
       floatingActionButton: floatingActionButton,
       floatingActionButtonLocation: floatingActionButtonLocation,
       bottomNavigationBar: bottomBar,

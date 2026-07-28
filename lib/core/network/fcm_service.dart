@@ -2,7 +2,9 @@ import 'package:dio/dio.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../providers/app_providers.dart';
 import '../router/app_router.dart';
 import '../router/routes.dart';
 import '../theme/app_colors.dart';
@@ -24,9 +26,10 @@ Future<void> fcmBackgroundHandler(RemoteMessage message) async {}
 /// (e.g. Firebase not configured, iOS Simulator without APNs) are swallowed so
 /// they never break auth or the inbox.
 class FcmService {
-  FcmService(this._dio);
+  FcmService(this._dio, this._ref);
 
   final Dio _dio;
+  final Ref _ref;
   final FirebaseMessaging _messaging = FirebaseMessaging.instance;
   bool _listenersReady = false;
 
@@ -137,12 +140,38 @@ class FcmService {
     );
   }
 
-  void _handleTap(RemoteMessage message) {
+  Future<void> _handleTap(RemoteMessage message) async {
     final type = (message.data['type'] ?? '').toString().toUpperCase();
+    final referenceId = message.data['referenceId']?.toString();
+
     if (type.startsWith('ANTRIAN')) {
       appRouter.push(Routes.antrian);
-    } else {
-      appRouter.push(Routes.notifications);
+      return;
     }
+
+    if (type == 'TRANSAKSI_LUNAS' && referenceId != null) {
+      try {
+        final history =
+            await _ref.read(historyRepositoryProvider).serviceById(referenceId);
+        appRouter.push(Routes.historyServiceDetail, extra: history);
+      } catch (e) {
+        debugPrint('FCM deep-link servis gagal: $e');
+        appRouter.push(Routes.notifications);
+      }
+      return;
+    }
+
+    if (type == 'PENJUALAN_LUNAS' && referenceId != null) {
+      try {
+        final sale = await _ref.read(historyRepositoryProvider).saleById(referenceId);
+        appRouter.push(Routes.historyPenjualanDetail, extra: sale);
+      } catch (e) {
+        debugPrint('FCM deep-link penjualan gagal: $e');
+        appRouter.push(Routes.notifications);
+      }
+      return;
+    }
+
+    appRouter.push(Routes.notifications);
   }
 }

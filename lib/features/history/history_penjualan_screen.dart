@@ -9,40 +9,65 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/gradient_scaffold.dart';
+import '../../core/widgets/history_search_bar.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../data/models/models.dart';
 import '../../providers/app_providers.dart';
 
-class HistoryPenjualanScreen extends ConsumerWidget {
+class HistoryPenjualanScreen extends ConsumerStatefulWidget {
   const HistoryPenjualanScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final sales = ref.watch(saleHistoryProvider);
+  ConsumerState<HistoryPenjualanScreen> createState() =>
+      _HistoryPenjualanScreenState();
+}
+
+class _HistoryPenjualanScreenState
+    extends ConsumerState<HistoryPenjualanScreen> {
+  String _query = '';
+  DateTimeRange? _range;
+
+  @override
+  Widget build(BuildContext context) {
+    final sales = ref.watch(saleHistoryProvider(
+        (q: _query, start: _range?.start, end: _range?.end)));
     return GradientScaffold(
       title: 'Riwayat Pembelian',
-      body: sales.when(
-        loading: () => const SkeletonList(),
-        error: (e, _) => ErrorRetry(
-          error: e,
-          onRetry: () => ref.invalidate(saleHistoryProvider),
-        ),
-        data: (list) {
-          if (list.isEmpty) {
-            return const EmptyState(
-              title: 'Belum Ada Riwayat Pembelian',
-              message: 'Transaksi pembelian sparepart Anda akan muncul di sini.',
-              icon: Icons.receipt_long_outlined,
-            );
-          }
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: list.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 14),
-            itemBuilder: (_, i) => _SaleCard(sale: list[i]),
-          );
-        },
+      body: Column(
+        children: [
+          HistorySearchBar(
+            hintText: 'Cari no faktur...',
+            onQueryChanged: (q) => setState(() => _query = q),
+            range: _range,
+            onRangeChanged: (r) => setState(() => _range = r),
+          ),
+          Expanded(
+            child: sales.when(
+              loading: () => const SkeletonList(),
+              error: (e, _) => ErrorRetry(
+                error: e,
+                onRetry: () => ref.invalidate(saleHistoryProvider),
+              ),
+              data: (list) {
+                if (list.isEmpty) {
+                  return const EmptyState(
+                    title: 'Belum Ada Riwayat Pembelian',
+                    message:
+                        'Transaksi pembelian sparepart Anda akan muncul di sini.',
+                    icon: Icons.receipt_long_outlined,
+                  );
+                }
+                return ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: list.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 14),
+                  itemBuilder: (_, i) => _SaleCard(sale: list[i]),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

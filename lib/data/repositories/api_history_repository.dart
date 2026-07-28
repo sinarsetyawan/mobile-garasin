@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:intl/intl.dart';
 
 import '../models/models.dart';
 import 'repositories.dart';
@@ -19,12 +20,17 @@ class ApiHistoryRepository implements HistoryRepository {
 
   ApiHistoryRepository(this._dio);
 
+  static final _isoDate = DateFormat('yyyy-MM-dd');
+
   @override
-  Future<List<ServiceHistory>> services() async {
+  Future<List<ServiceHistory>> services({String? q, DateTime? start, DateTime? end}) async {
     final res = await _dio.get('/api/transaksi', queryParameters: {
       'status': 'history',
       'page': 1,
       'limit': 50,
+      if (q != null && q.isNotEmpty) 'q': q,
+      if (start != null) 'startDate': _isoDate.format(start),
+      if (end != null) 'endDate': _isoDate.format(end),
     });
     final body = _asMap(res.data);
     if (res.statusCode != 200 || body['status'] != true) {
@@ -41,11 +47,14 @@ class ApiHistoryRepository implements HistoryRepository {
   }
 
   @override
-  Future<List<SaleHistory>> sales() async {
+  Future<List<SaleHistory>> sales({String? q, DateTime? start, DateTime? end}) async {
     final res = await _dio.get('/api/penjualan', queryParameters: {
       'status': '',
       'page': 1,
       'perPage': 50,
+      if (q != null && q.isNotEmpty) 'q': q,
+      if (start != null) 'startDate': _isoDate.format(start),
+      if (end != null) 'endDate': _isoDate.format(end),
     });
     final body = _asMap(res.data);
     if (res.statusCode != 200 || body['status'] != true) {
@@ -60,6 +69,26 @@ class ApiHistoryRepository implements HistoryRepository {
             .map((e) => SaleHistory.fromJson(e.cast<String, dynamic>()))
             .toList()
         : <SaleHistory>[];
+  }
+
+  @override
+  Future<ServiceHistory> serviceById(String id) async {
+    final res = await _dio.get('/api/transaksi/$id');
+    final body = _asMap(res.data);
+    if (res.statusCode != 200 || body['status'] != true) {
+      throw HistoryException(_message(body, 'Gagal mengambil detail service'));
+    }
+    return ServiceHistory.fromJson(_asMap(body['data']));
+  }
+
+  @override
+  Future<SaleHistory> saleById(String id) async {
+    final res = await _dio.get('/api/penjualan/$id');
+    final body = _asMap(res.data);
+    if (res.statusCode != 200 || body['status'] != true) {
+      throw HistoryException(_message(body, 'Gagal mengambil detail penjualan'));
+    }
+    return SaleHistory.fromJson(_asMap(body['data']));
   }
 
   // ---------------------------------------------------------------------------
