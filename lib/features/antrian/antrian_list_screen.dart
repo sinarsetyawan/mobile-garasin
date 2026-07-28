@@ -6,6 +6,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/glass_card.dart';
+import '../../core/widgets/gradient_scaffold.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../data/models/models.dart';
@@ -18,8 +19,8 @@ class AntrianHistoryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final history = ref.watch(antrianHistoryProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Riwayat Antrian'), toolbarHeight: 64),
+    return GradientScaffold(
+      title: 'Riwayat Antrian',
       body: history.when(
         loading: () => const SkeletonList(itemCount: 5, itemHeight: 110),
         error: (e, _) => ErrorRetry(

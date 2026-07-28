@@ -8,11 +8,15 @@ class SectionHeader extends StatelessWidget {
     required this.title,
     this.actionLabel,
     this.onAction,
+    this.onDark = false,
   });
 
   final String title;
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  /// Setel true bila header berada di atas area gradient navy.
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
@@ -21,10 +25,10 @@ class SectionHeader extends StatelessWidget {
       children: [
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
+            color: onDark ? Colors.white : AppColors.textPrimary,
           ),
         ),
         if (actionLabel != null)
@@ -37,10 +41,10 @@ class SectionHeader extends StatelessWidget {
             ),
             child: Text(
               actionLabel!,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppColors.primary,
+                color: onDark ? AppColors.secondaryLight : AppColors.primary,
               ),
             ),
           ),

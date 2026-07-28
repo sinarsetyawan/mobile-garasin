@@ -5,6 +5,7 @@ import '../../core/network/api_error.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/glass_card.dart';
+import '../../core/widgets/gradient_scaffold.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../data/models/models.dart';
 import '../../providers/app_providers.dart';
@@ -19,9 +20,8 @@ class DetailCabangScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      backgroundColor: AppColors.surfaceMuted,
-      appBar: AppBar(title: Text(cabang.namaCabang), toolbarHeight: 64),
+    return GradientScaffold(
+      title: cabang.namaCabang,
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

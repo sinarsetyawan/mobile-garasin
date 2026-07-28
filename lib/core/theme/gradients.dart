@@ -19,6 +19,22 @@ class AppGradients {
     colors: [AppColors.secondary, AppColors.secondaryLight],
   );
 
+  /// Gradient identitas (#1A2A6C → #1565C0 → #0097A7) — dipakai login,
+  /// register, dan latar penuh. Sumber tunggal nuansa "deep" aplikasi.
+  static const LinearGradient deep = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [AppColors.deepNavy, AppColors.royalBlue, AppColors.deepTeal],
+    stops: [0.0, 0.5, 1.0],
+  );
+
+  /// Varian vertikal untuk header layar — lebih tenang di area sempit.
+  static const LinearGradient header = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [AppColors.deepNavy, AppColors.royalBlue],
+  );
+
   /// Hero gradient (#3AB7BF → #57D6DD → #FFFFFF).
   static const LinearGradient hero = LinearGradient(
     begin: Alignment.topCenter,

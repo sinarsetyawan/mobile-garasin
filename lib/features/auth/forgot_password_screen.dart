@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/gradient_button.dart';
+import '../../core/widgets/gradient_scaffold.dart';
 import '../../providers/app_providers.dart';
 
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
@@ -38,8 +39,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Lupa Password')),
+    return GradientScaffold(
+      title: 'Lupa Password',
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/gradient_scaffold.dart';
 import '../../data/models/models.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_retry.dart';
@@ -16,8 +17,8 @@ class MyVehiclesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final vehicles = ref.watch(vehiclesProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Kendaraan Saya')),
+    return GradientScaffold(
+      title: 'Kendaraan Saya',
       // floatingActionButton: FloatingActionButton.extended(
       //   onPressed: () {},
       //   backgroundColor: AppColors.primary,

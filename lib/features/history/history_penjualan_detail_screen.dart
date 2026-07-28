@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/glass_card.dart';
+import '../../core/widgets/gradient_scaffold.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../data/models/models.dart';
 
@@ -13,8 +14,8 @@ class HistoryPenjualanDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Detail Penjualan')),
+    return GradientScaffold(
+      title: 'Detail Penjualan',
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

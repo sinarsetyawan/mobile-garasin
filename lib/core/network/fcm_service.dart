@@ -97,9 +97,9 @@ class FcmService {
   void _handleTap(RemoteMessage message) {
     final type = (message.data['type'] ?? '').toString().toUpperCase();
     if (type.startsWith('ANTRIAN')) {
-      appRouter.go(Routes.antrian);
+      appRouter.push(Routes.antrian);
     } else {
-      appRouter.go(Routes.notifications);
+      appRouter.push(Routes.notifications);
     }
   }
 }

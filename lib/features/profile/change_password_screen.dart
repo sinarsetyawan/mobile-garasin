@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:screen_protector/screen_protector.dart';
 
 import '../../core/widgets/gradient_button.dart';
+import '../../core/widgets/gradient_scaffold.dart';
 
 class ChangePasswordScreen extends StatefulWidget {
   const ChangePasswordScreen({super.key});
@@ -48,8 +49,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Ubah Password')),
+    return GradientScaffold(
+      title: 'Ubah Password',
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Form(

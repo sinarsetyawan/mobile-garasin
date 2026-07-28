@@ -4,13 +4,25 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/gradients.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/glass_card.dart';
+import '../../core/widgets/gradient_header.dart';
+import '../../core/widgets/gradient_scaffold.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../data/models/models.dart';
 import '../../providers/app_providers.dart';
+
+/// Seberapa jauh antrian berjalan, 0..1.
+///
+/// Model [Antrian] tidak menyimpan waktu mulai maupun posisi awal, jadi
+/// persentase sejati tak bisa dihitung. Nilainya diturunkan dari tahap alur
+/// [kAntrianFlow] supaya konsisten dengan timeline di bawah hero card.
+double antrianProgress(AntrianStatus status) {
+  final i = kAntrianFlow.indexOf(status);
+  if (i < 0) return 0; // skipped / cancel — alur berhenti
+  return (i + 1) / kAntrianFlow.length;
+}
 
 class AntrianScreen extends ConsumerWidget {
   const AntrianScreen({super.key});
@@ -18,52 +30,71 @@ class AntrianScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final antrian = ref.watch(antrianProvider);
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Antrian Saya'),
-        toolbarHeight: 64,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.history),
-            tooltip: 'Riwayat Antrian',
-            onPressed: () => context.push(Routes.antrianHistory),
-          ),
-        ],
-      ),
+    final data = antrian.asData?.value;
+
+    return GradientScaffold(
+      title: 'Antrian Anda',
+      subtitle: data?.tenantNama,
+      showBack: false,
+      actions: [
+        HeaderIconButton(
+          icon: Icons.history_rounded,
+          tooltip: 'Riwayat Antrian',
+          onTap: () => context.push(Routes.antrianHistory),
+        ),
+      ],
+      headerChild: data == null ? null : _HeroCard(antrian: data),
       body: antrian.when(
-        loading: () => const SkeletonList(itemCount: 3, itemHeight: 120),
+        loading: () => const SkeletonList(itemCount: 3, itemHeight: 84),
         error: (e, _) => ErrorRetry(
           error: e,
           onRetry: () => ref.invalidate(antrianProvider),
         ),
         data: (a) {
           if (a == null) {
-            return const EmptyState(
-              title: 'Belum Ada Antrian',
-              message: 'Antrian aktif akan muncul saat Anda check-in di bengkel.',
-              icon: Icons.confirmation_num_outlined,
+            return RefreshIndicator(
+              onRefresh: () async => ref.invalidate(antrianProvider),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 22, 16, 110),
+                children: const [
+                  EmptyState(
+                    title: 'Belum Ada Antrian',
+                    message:
+                        'Antrian aktif akan muncul saat Anda check-in di bengkel.',
+                    icon: Icons.confirmation_num_outlined,
+                  ),
+                ],
+              ),
             );
           }
           return RefreshIndicator(
             onRefresh: () async => ref.invalidate(antrianProvider),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+              padding: const EdgeInsets.fromLTRB(16, 22, 16, 110),
               children: [
-                _TicketCard(antrian: a),
-                const SizedBox(height: 20),
                 Text(
-                    a.status == AntrianStatus.done || a.status.isTerminal
-                        ? 'Status Antrian'
-                        : 'Progress Pengerjaan',
-                    style: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 16),
-                if (a.status == AntrianStatus.done)
-                  const _CompletedStatusCard()
-                else if (a.status.isTerminal)
-                  _TerminalStatusCard(status: a.status)
-                else
-                  _ProgressStepper(currentStatus: a.status),
+                  a.status.isTerminal ? 'Status Antrian' : 'Progress Pengerjaan',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                if (a.status.isTerminal)
+                  _StatusResultCard.forStatus(a.status)
+                else ...[
+                  _ProgressTimeline(currentStatus: a.status),
+                  if (a.status == AntrianStatus.done) ...[
+                    const SizedBox(height: 14),
+                    _StatusResultCard.forStatus(a.status),
+                  ],
+                ],
+                if (a.status == AntrianStatus.waiting) ...[
+                  const SizedBox(height: 16),
+                  const _LeaveLocationNote(),
+                ],
               ],
             ),
           );
@@ -73,53 +104,117 @@ class AntrianScreen extends ConsumerWidget {
   }
 }
 
-class _TicketCard extends StatelessWidget {
-  const _TicketCard({required this.antrian});
+/// Kartu hero di area gradient: nomor antrian, sisa antrean, progress, ETA.
+class _HeroCard extends StatelessWidget {
+  const _HeroCard({required this.antrian});
   final Antrian antrian;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        gradient: AppGradients.primary,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.3),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
+    final progress = antrianProgress(antrian.status);
+    final white70 = Colors.white.withValues(alpha: 0.72);
+
+    return GlassCard(
+      glass: true,
+      borderRadius: 22,
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Nomor Antrian Anda',
-              style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.9), fontSize: 13)),
-          const SizedBox(height: 6),
-          Text(
-            antrian.nomorAntrian,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 44,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 2,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'NOMOR',
+                      style: TextStyle(
+                        color: white70,
+                        fontSize: 11,
+                        letterSpacing: 2,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      antrian.nomorAntrian,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 44,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 2,
+                        height: 1.1,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    'SISA',
+                    style: TextStyle(
+                      color: white70,
+                      fontSize: 11,
+                      letterSpacing: 2,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${antrian.posisi} orang',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      height: 1.1,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 8,
+              backgroundColor: Colors.white.withValues(alpha: 0.22),
+              valueColor:
+                  const AlwaysStoppedAnimation<Color>(AppColors.secondary),
             ),
           ),
-          const SizedBox(height: 6),
-          Text(antrian.tenantNama,
-              style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.9), fontSize: 13)),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Icon(Icons.schedule_rounded, size: 15, color: white70),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Perkiraan dipanggil ${antrian.estimasiMenit} menit lagi',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.88),
+                    fontSize: 12.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
           if (antrian.status == AntrianStatus.calling &&
               antrian.nomorLoket != null) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.18),
+                color: AppColors.secondary.withValues(alpha: 0.22),
                 borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: AppColors.secondary.withValues(alpha: 0.5),
+                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -127,83 +222,146 @@ class _TicketCard extends StatelessWidget {
                   const Icon(Icons.meeting_room_outlined,
                       color: Colors.white, size: 16),
                   const SizedBox(width: 6),
-                  Text('Silakan ke Loket ${antrian.nomorLoket}',
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14)),
+                  Text(
+                    'Silakan ke Loket ${antrian.nomorLoket}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                    ),
+                  ),
                 ],
               ),
             ),
           ],
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                child: _stat('Posisi', '${antrian.posisi} di depan'),
+        ],
+      ),
+    );
+  }
+}
+
+/// Timeline tahap antrian sebagai daftar kartu.
+class _ProgressTimeline extends StatelessWidget {
+  const _ProgressTimeline({required this.currentStatus});
+  final AntrianStatus currentStatus;
+
+  @override
+  Widget build(BuildContext context) {
+    final currentIndex = kAntrianFlow.indexOf(currentStatus);
+    return Column(
+      children: [
+        for (var i = 0; i < kAntrianFlow.length; i++) ...[
+          if (i > 0) const SizedBox(height: 10),
+          _StageCard(
+            label: kAntrianFlow[i].label,
+            done: i < currentIndex,
+            active: i == currentIndex,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _StageCard extends StatelessWidget {
+  const _StageCard({
+    required this.label,
+    required this.done,
+    required this.active,
+  });
+
+  final String label;
+  final bool done;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final (color, icon, trailing) = switch ((done, active)) {
+      (true, _) => (AppColors.success, Icons.check_circle_outline, 'selesai'),
+      (_, true) => (AppColors.warning, Icons.schedule_rounded, 'sekarang'),
+      _ => (AppColors.textMuted, Icons.circle_outlined, 'menunggu'),
+    };
+    final reached = done || active;
+
+    return GlassCard(
+      borderRadius: 18,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      border: active
+          ? Border.all(color: AppColors.warning.withValues(alpha: 0.35))
+          : null,
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: reached
+                  ? color.withValues(alpha: 0.12)
+                  : AppColors.surfaceMuted,
+            ),
+            child: Icon(icon, size: 20, color: color),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 14.5,
+                fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                color:
+                    reached ? AppColors.textPrimary : AppColors.textMuted,
               ),
-              Container(width: 1, height: 36, color: Colors.white30),
-              Expanded(
-                child: _stat('Estimasi', '± ${antrian.estimasiMenit} menit'),
-              ),
-            ],
+            ),
+          ),
+          Text(
+            trailing,
+            style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
           ),
         ],
       ),
     );
   }
-
-  Widget _stat(String label, String value) => Column(
-        children: [
-          Text(label,
-              style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.85), fontSize: 12)),
-          const SizedBox(height: 4),
-          Text(value,
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15)),
-        ],
-      );
 }
 
-class _ProgressStepper extends StatelessWidget {
-  const _ProgressStepper({required this.currentStatus});
-  final AntrianStatus currentStatus;
+/// Kartu hasil akhir — dipakai untuk status selesai, dilewati, dan dibatalkan.
+class _StatusResultCard extends StatelessWidget {
+  const _StatusResultCard({
+    required this.color,
+    required this.icon,
+    required this.title,
+    required this.description,
+  });
+
+  factory _StatusResultCard.forStatus(AntrianStatus status) =>
+      switch (status) {
+        AntrianStatus.cancel => _StatusResultCard(
+            color: AppColors.danger,
+            icon: Icons.cancel_outlined,
+            title: status.label,
+            description: 'Antrian Anda dibatalkan.',
+          ),
+        AntrianStatus.skipped => _StatusResultCard(
+            color: AppColors.warning,
+            icon: Icons.skip_next_outlined,
+            title: status.label,
+            description: 'Antrian Anda dilewati. Silakan hubungi petugas.',
+          ),
+        _ => _StatusResultCard(
+            color: AppColors.success,
+            icon: Icons.check_circle_outline,
+            title: AntrianStatus.done.label,
+            description: 'Servis Anda telah selesai. Terima kasih.',
+          ),
+      };
+
+  final Color color;
+  final IconData icon;
+  final String title;
+  final String description;
 
   @override
   Widget build(BuildContext context) {
-    final stages = kAntrianFlow;
-    final currentIndex = stages.indexOf(currentStatus);
-    return GlassCard(
-      child: Column(
-        children: [
-          for (var i = 0; i < stages.length; i++)
-            _StageRow(
-              label: stages[i].label,
-              done: i < currentIndex,
-              active: i == currentIndex,
-              isLast: i == stages.length - 1,
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TerminalStatusCard extends StatelessWidget {
-  const _TerminalStatusCard({required this.status});
-  final AntrianStatus status;
-
-  @override
-  Widget build(BuildContext context) {
-    final isCancel = status == AntrianStatus.cancel;
-    final color = isCancel ? AppColors.danger : AppColors.warning;
-    final icon = isCancel ? Icons.cancel_outlined : Icons.skip_next_outlined;
-    final desc = isCancel
-        ? 'Antrian Anda dibatalkan.'
-        : 'Antrian Anda dilewati. Silakan hubungi petugas.';
     return GlassCard(
       child: Row(
         children: [
@@ -221,15 +379,22 @@ class _TerminalStatusCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(status.label,
-                    style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
-                        color: color)),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    color: color,
+                  ),
+                ),
                 const SizedBox(height: 4),
-                Text(desc,
-                    style: const TextStyle(
-                        color: AppColors.textMuted, fontSize: 13)),
+                Text(
+                  description,
+                  style: const TextStyle(
+                    color: AppColors.textMuted,
+                    fontSize: 13,
+                  ),
+                ),
               ],
             ),
           ),
@@ -239,120 +404,31 @@ class _TerminalStatusCard extends StatelessWidget {
   }
 }
 
-class _CompletedStatusCard extends StatelessWidget {
-  const _CompletedStatusCard();
+class _LeaveLocationNote extends StatelessWidget {
+  const _LeaveLocationNote();
 
   @override
   Widget build(BuildContext context) {
-    const color = AppColors.success;
-    return GlassCard(
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.check_circle_outline, color: color, size: 26),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(AntrianStatus.done.label,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
-                        color: color)),
-                const SizedBox(height: 4),
-                const Text('Servis Anda telah selesai. Terima kasih.',
-                    style: TextStyle(
-                        color: AppColors.textMuted, fontSize: 13)),
-              ],
-            ),
-          ),
-        ],
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: AppColors.deepNavy.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(16),
       ),
-    );
-  }
-}
-
-class _StageRow extends StatelessWidget {
-  const _StageRow({
-    required this.label,
-    required this.done,
-    required this.active,
-    required this.isLast,
-  });
-
-  final String label;
-  final bool done;
-  final bool active;
-  final bool isLast;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = done || active ? AppColors.primary : AppColors.border;
-    return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Column(
-            children: [
-              Container(
-                width: 28,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: done
-                      ? AppColors.primary
-                      : (active ? AppColors.primary : AppColors.surfaceMuted),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: done || active
-                        ? AppColors.primary
-                        : AppColors.border,
-                    width: 2,
-                  ),
-                ),
-                child: Icon(
-                  done
-                      ? Icons.check
-                      : (active ? Icons.autorenew : Icons.circle),
-                  size: done || active ? 16 : 8,
-                  color:
-                      done || active ? Colors.white : AppColors.textMuted,
-                ),
+          const Icon(Icons.place_outlined,
+              size: 20, color: AppColors.deepNavy),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Text(
+              'Anda bisa tinggalkan lokasi. Kami kabari saat giliran hampir tiba.',
+              style: TextStyle(
+                color: AppColors.deepNavy,
+                fontSize: 13,
+                height: 1.45,
               ),
-              if (!isLast)
-                Expanded(
-                  child: Container(width: 2, color: color),
-                ),
-            ],
-          ),
-          const SizedBox(width: 14),
-          Padding(
-            padding: EdgeInsets.only(top: 4, bottom: isLast ? 0 : 22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontWeight:
-                        active ? FontWeight.w700 : FontWeight.w500,
-                    color: done || active
-                        ? AppColors.textPrimary
-                        : AppColors.textMuted,
-                  ),
-                ),
-                if (active)
-                  const Text('Sedang berlangsung',
-                      style: TextStyle(
-                          color: AppColors.primary, fontSize: 12)),
-              ],
             ),
           ),
         ],

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/glass_card.dart';
+import '../../core/widgets/gradient_scaffold.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../data/repositories/repositories.dart';
 import '../../providers/app_providers.dart';
@@ -24,8 +25,8 @@ class FeedbackDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(feedbackDetailProvider(transaksiId));
-    return Scaffold(
-      appBar: AppBar(title: const Text('Hasil Feedback')),
+    return GradientScaffold(
+      title: 'Hasil Feedback',
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => _ErrorState(

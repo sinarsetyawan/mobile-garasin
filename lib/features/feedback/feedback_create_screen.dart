@@ -6,6 +6,7 @@ import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/gradient_button.dart';
+import '../../core/widgets/gradient_scaffold.dart';
 import '../../data/repositories/repositories.dart';
 import '../../providers/app_providers.dart';
 
@@ -69,8 +70,8 @@ class _FeedbackCreateScreenState extends ConsumerState<FeedbackCreateScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Beri Feedback')),
+    return GradientScaffold(
+      title: 'Beri Feedback',
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

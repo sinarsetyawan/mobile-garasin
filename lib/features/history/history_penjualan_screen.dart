@@ -8,6 +8,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/glass_card.dart';
+import '../../core/widgets/gradient_scaffold.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../data/models/models.dart';
@@ -19,8 +20,8 @@ class HistoryPenjualanScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sales = ref.watch(saleHistoryProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Riwayat Pembelian')),
+    return GradientScaffold(
+      title: 'Riwayat Pembelian',
       body: sales.when(
         loading: () => const SkeletonList(),
         error: (e, _) => ErrorRetry(

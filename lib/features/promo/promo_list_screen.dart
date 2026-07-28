@@ -6,6 +6,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/glass_card.dart';
+import '../../core/widgets/gradient_scaffold.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../data/models/models.dart';
 import '../../providers/app_providers.dart';
@@ -47,8 +48,8 @@ class _PromoListScreenState extends ConsumerState<PromoListScreen> {
     final cabang = ref.watch(bengkelProvider);
     final selectedCabang = state.value?.cabangId;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Promo'), toolbarHeight: 64),
+    return GradientScaffold(
+      title: 'Promo',
       body: Column(
         children: [
           _CabangFilterBar(

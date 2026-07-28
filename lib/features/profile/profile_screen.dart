@@ -4,8 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/gradients.dart';
 import '../../core/widgets/glass_card.dart';
+import '../../core/widgets/gradient_header.dart';
 import '../../features/tenant/tenant_selection_screen.dart';
 import '../../providers/app_providers.dart';
 
@@ -22,42 +22,21 @@ class ProfileScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 110),
         children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(20, 64, 20, 28),
-            decoration: const BoxDecoration(
-              gradient: AppGradients.primary,
-              borderRadius:
-                  BorderRadius.vertical(bottom: Radius.circular(28)),
+          GradientHeader(
+            title: customer?.nama ?? '-',
+            bottomRadius: 28,
+            showBack: false,
+            leading: const CircleAvatar(
+              radius: 30,
+              backgroundColor: Colors.white24,
+              child: Icon(Icons.person, color: Colors.white, size: 34),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const CircleAvatar(
-                  radius: 32,
-                  backgroundColor: Colors.white24,
-                  child: Icon(Icons.person, color: Colors.white, size: 36),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(customer?.nama ?? '-',
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 4),
-                      Text(customer?.email ?? '-',
-                          style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.9),
-                              fontSize: 13)),
-                      Text(customer?.noHp ?? '-',
-                          style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.9),
-                              fontSize: 13)),
-                    ],
-                  ),
-                ),
+                _contactLine(Icons.mail_outline, customer?.email ?? '-'),
+                const SizedBox(height: 4),
+                _contactLine(Icons.phone_outlined, customer?.noHp ?? '-'),
               ],
             ),
           ),
@@ -124,10 +103,7 @@ class ProfileScreen extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: OutlinedButton.icon(
-              onPressed: () async {
-                await ref.read(sessionProvider.notifier).logout();
-                if (context.mounted) context.go(Routes.login);
-              },
+              onPressed: () => _confirmLogout(context, ref),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.danger,
                 side: const BorderSide(color: AppColors.danger),
@@ -140,6 +116,50 @@ class ProfileScreen extends ConsumerWidget {
       ),
     );
   }
+
+  Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Konfirmasi Logout'),
+        content: const Text('Apakah Anda yakin ingin keluar dari akun ini?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            child: const Text('Logout'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await ref.read(sessionProvider.notifier).logout();
+      if (context.mounted) context.go(Routes.login);
+    }
+  }
+
+  Widget _contactLine(IconData icon, String value) => Row(
+        children: [
+          Icon(icon, size: 15, color: Colors.white.withValues(alpha: 0.75)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.9),
+                fontSize: 13,
+              ),
+            ),
+          ),
+        ],
+      );
 
   Widget _menuGroup(
       BuildContext context, String title, List<_MenuItem> items) {

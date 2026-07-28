@@ -29,16 +29,18 @@ class ErrorRetry extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                   colors: [
-                    AppColors.primary.withValues(alpha: 0.12),
-                    AppColors.primaryLight.withValues(alpha: 0.06),
+                    AppColors.deepNavy.withValues(alpha: 0.10),
+                    AppColors.royalBlue.withValues(alpha: 0.06),
                   ],
                 ),
               ),
               child: Icon(
                 timeout ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
                 size: 56,
-                color: AppColors.primary,
+                color: AppColors.royalBlue,
               ),
             ),
             const SizedBox(height: 24),
@@ -46,7 +48,7 @@ class ErrorRetry extends StatelessWidget {
               timeout ? 'Koneksi Timeout' : 'Gagal Memuat',
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 17,
+                fontSize: 18,
                 fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary,
               ),

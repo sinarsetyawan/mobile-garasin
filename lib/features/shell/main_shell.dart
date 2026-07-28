@@ -35,15 +35,16 @@ class MainShell extends ConsumerWidget {
       bottomNavigationBar: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Container(
-          height: 68,
+          height: 70,
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: AppColors.border.withValues(alpha: 0.6)),
             boxShadow: [
               BoxShadow(
-                color: AppColors.black.withValues(alpha: 0.10),
-                blurRadius: 24,
-                offset: const Offset(0, 8),
+                color: AppColors.deepNavy.withValues(alpha: 0.12),
+                blurRadius: 28,
+                offset: const Offset(0, 10),
               ),
             ],
           ),
@@ -103,8 +104,21 @@ class _NavButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(item.icon, size: 24, color: color),
-              const SizedBox(height: 4),
+              // Pil latar menandai tab aktif tanpa menggeser tata letak.
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOut,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? AppColors.primary.withValues(alpha: 0.12)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Icon(item.icon, size: 22, color: color),
+              ),
+              const SizedBox(height: 3),
               Text(
                 item.label,
                 maxLines: 1,

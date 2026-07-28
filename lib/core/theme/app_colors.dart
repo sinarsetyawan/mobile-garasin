@@ -9,6 +9,11 @@ class AppColors {
   static const Color primaryLight = Color(0xFF57D6DD);
   static const Color primaryDark = Color(0xFF2A9098);
 
+  // Deep brand — identitas header (diangkat dari login screen)
+  static const Color deepNavy = Color(0xFF1A2A6C);
+  static const Color royalBlue = Color(0xFF1565C0);
+  static const Color deepTeal = Color(0xFF0097A7);
+
   // Secondary — Kuning Emas
   static const Color secondary = Color(0xFFFFC107);
   static const Color secondaryLight = Color(0xFFFFD54F);

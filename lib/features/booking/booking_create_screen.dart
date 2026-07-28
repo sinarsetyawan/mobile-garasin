@@ -7,6 +7,8 @@ import '../../core/utils/formatters.dart';
 import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/gradient_button.dart';
+import '../../core/widgets/gradient_header.dart';
+import '../../core/widgets/gradient_scaffold.dart';
 import '../../data/models/models.dart';
 import '../../providers/app_providers.dart';
 
@@ -112,15 +114,17 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_titles[_step]),
-        leading: IconButton(
-            onPressed: _back, icon: const Icon(Icons.arrow_back)),
+    return GradientScaffold(
+      title: _titles[_step],
+      subtitle: 'Langkah ${_step + 1} dari 3',
+      leading: HeaderIconButton(
+        icon: Icons.arrow_back_rounded,
+        tooltip: 'Kembali',
+        onTap: _back,
       ),
+      headerChild: _StepIndicator(current: _step, total: 3),
       body: Column(
         children: [
-          _StepIndicator(current: _step, total: 3),
           Expanded(
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 250),
@@ -264,23 +268,23 @@ class _StepIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-      child: Row(
-        children: [
-          for (var i = 0; i < total; i++)
-            Expanded(
-              child: Container(
-                height: 5,
-                margin: EdgeInsets.only(right: i == total - 1 ? 0 : 6),
-                decoration: BoxDecoration(
-                  color: i <= current ? AppColors.primary : AppColors.border,
-                  borderRadius: BorderRadius.circular(4),
-                ),
+    // Tampil di atas header gradient, jadi memakai warna on-dark.
+    return Row(
+      children: [
+        for (var i = 0; i < total; i++)
+          Expanded(
+            child: Container(
+              height: 5,
+              margin: EdgeInsets.only(right: i == total - 1 ? 0 : 6),
+              decoration: BoxDecoration(
+                color: i <= current
+                    ? AppColors.secondary
+                    : Colors.white.withValues(alpha: 0.25),
+                borderRadius: BorderRadius.circular(4),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }

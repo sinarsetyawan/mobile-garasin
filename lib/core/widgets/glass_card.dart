@@ -11,8 +11,9 @@ class GlassCard extends StatelessWidget {
     this.onTap,
     this.glass = false,
     this.color,
-    this.borderRadius = 20,
+    this.borderRadius = 22,
     this.border,
+    this.elevated = false,
   });
 
   final Widget child;
@@ -22,6 +23,9 @@ class GlassCard extends StatelessWidget {
   final Color? color;
   final double borderRadius;
   final BoxBorder? border;
+
+  /// Bayangan lebih dalam untuk kartu hero — setara kartu form di login.
+  final bool elevated;
 
   @override
   Widget build(BuildContext context) {
@@ -37,9 +41,10 @@ class GlassCard extends StatelessWidget {
             ? null
             : [
                 BoxShadow(
-                  color: AppColors.black.withValues(alpha: 0.05),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
+                  color: AppColors.black
+                      .withValues(alpha: elevated ? 0.14 : 0.07),
+                  blurRadius: elevated ? 32 : 24,
+                  offset: Offset(0, elevated ? 12 : 10),
                 ),
               ],
       ),

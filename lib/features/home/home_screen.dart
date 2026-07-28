@@ -6,6 +6,7 @@ import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/gradients.dart';
 import '../../core/widgets/glass_card.dart';
+import '../../core/widgets/gradient_header.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../data/models/models.dart';
@@ -78,9 +79,23 @@ class HomeScreen extends ConsumerWidget {
               ],
             ],
             const SizedBox(height: 16),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20),
-              child: SectionHeader(title: 'Menu Cepat'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.build_rounded,
+                        size: 16, color: AppColors.primary),
+                  ),
+                  const SizedBox(width: 8),
+                  const Expanded(child: SectionHeader(title: 'Menu Cepat')),
+                ],
+              ),
             ),
             const _QuickMenu(),
           ],
@@ -105,146 +120,73 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 56, 20, 24),
-      decoration: const BoxDecoration(
-        gradient: AppGradients.primary,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+    return GradientHeader(
+      subtitle: 'Halo, 👋',
+      title: name,
+      bottomRadius: 28,
+      leading: const CircleAvatar(
+        radius: 22,
+        backgroundColor: Colors.white24,
+        child: Icon(Icons.person, color: Colors.white),
       ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              const CircleAvatar(
-                radius: 22,
-                backgroundColor: Colors.white24,
-                child: Icon(Icons.person, color: Colors.white),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Halo, 👋',
-                      style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          fontSize: 13),
-                    ),
-                    Text(
-                      name,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              _IconBadge(
-                icon: Icons.notifications_outlined,
-                count: unread,
-                onTap: onNotifications,
-              ),
-            ],
+      actions: [
+        HeaderIconButton(
+          icon: Icons.notifications_outlined,
+          tooltip: 'Notifikasi',
+          badgeCount: unread,
+          onTap: onNotifications,
+        ),
+      ],
+      child: GlassCard(
+        glass: true,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => const TenantSelectionScreen(asSwitcher: true),
           ),
-          const SizedBox(height: 18),
-          GlassCard(
-            glass: true,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => const TenantSelectionScreen(asSwitcher: true),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.garage_rounded,
+                  color: Colors.white, size: 18),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Bengkel Aktif',
+                    style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.8),
+                        fontSize: 11),
+                  ),
+                  Text(
+                    tenant?.nama ?? 'Pilih bengkel',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                  ),
+                ],
               ),
             ),
-            child: Row(
+            const Row(
               children: [
-                const Icon(Icons.store_mall_directory,
-                    color: Colors.white, size: 20),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Bengkel Aktif',
-                        style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.8),
-                            fontSize: 11),
-                      ),
-                      Text(
-                        tenant?.nama ?? 'Pilih bengkel',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Row(
-                  children: [
-                    Text('Ganti',
-                        style: TextStyle(
-                            color: Colors.white, fontSize: 12.5)),
-                    Icon(Icons.swap_horiz, color: Colors.white, size: 18),
-                  ],
-                ),
+                Text('Ganti',
+                    style: TextStyle(color: Colors.white, fontSize: 12.5)),
+                Icon(Icons.swap_horiz, color: Colors.white, size: 18),
               ],
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _IconBadge extends StatelessWidget {
-  const _IconBadge(
-      {required this.icon, required this.count, required this.onTap});
-  final IconData icon;
-  final int count;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(9),
-            decoration: BoxDecoration(
-              color: Colors.white24,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(icon, color: Colors.white, size: 22),
-          ),
-          if (count > 0)
-            Positioned(
-              right: -2,
-              top: -4,
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                constraints: const BoxConstraints(minWidth: 18),
-                decoration: const BoxDecoration(
-                  color: AppColors.danger,
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  '$count',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold),
-                ),
-              ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -351,13 +293,19 @@ class _QuickMenu extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final items = <(IconData, String, String)>[
-      (Icons.build_circle_outlined, 'Booking\nService', Routes.bookingCreate),
-      (Icons.confirmation_num_outlined, 'Antrian\nSaya', Routes.antrian),
-      (Icons.history, 'Riwayat\nService', Routes.historyService),
-      (Icons.receipt_long_outlined, 'Riwayat\nPembelian', Routes.historyPenjualan),
-      (Icons.notifications_active_outlined, 'Reminder\nKendaraan', Routes.reminder),
-      (Icons.store_mall_directory_outlined, 'Informasi\nCabang', Routes.cabangInfo),
+    final items = <(IconData, String, String, Color)>[
+      (Icons.car_repair_rounded, 'Booking\nService', Routes.bookingCreate,
+          AppColors.primary),
+      (Icons.confirmation_num_rounded, 'Antrian\nSaya', Routes.antrian,
+          AppColors.secondaryLight),
+      (Icons.build_circle_rounded, 'Riwayat\nService', Routes.historyService,
+          AppColors.deepTeal),
+      (Icons.receipt_long_rounded, 'Riwayat\nPembelian',
+          Routes.historyPenjualan, AppColors.success),
+      (Icons.notifications_active_rounded, 'Reminder\nKendaraan',
+          Routes.reminder, AppColors.warning),
+      (Icons.garage_rounded, 'Informasi\nCabang', Routes.cabangInfo,
+          AppColors.royalBlue),
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -367,9 +315,9 @@ class _QuickMenu extends ConsumerWidget {
         physics: const NeverScrollableScrollPhysics(),
         mainAxisSpacing: 14,
         crossAxisSpacing: 14,
-        childAspectRatio: 1.25,
+        childAspectRatio: 1.08,
         children: [
-          for (final (icon, label, route) in items)
+          for (final (icon, label, route, color) in items)
             GlassCard(
               padding: const EdgeInsets.all(8),
               onTap: () {
@@ -388,14 +336,14 @@ class _QuickMenu extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(14),
+                      color: color.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(16),
                     ),
-                    child: Icon(icon, color: AppColors.primary, size: 24),
+                    child: Icon(icon, color: color, size: 24),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   Text(
                     label,
                     textAlign: TextAlign.center,

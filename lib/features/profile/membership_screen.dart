@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/gradients.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/glass_card.dart';
+import '../../core/widgets/gradient_scaffold.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../data/models/models.dart';
 import '../../providers/app_providers.dart';
@@ -18,8 +19,8 @@ class MembershipScreen extends ConsumerWidget {
     final tenants = session.tenants;
     final active = session.activeTenant;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Membership Bengkel')),
+    return GradientScaffold(
+      title: 'Membership Bengkel',
       body: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: tenants.length,

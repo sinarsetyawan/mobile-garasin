@@ -6,6 +6,7 @@ import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/gradients.dart';
 import '../../core/widgets/glass_card.dart';
+import '../../core/widgets/gradient_scaffold.dart';
 import '../../data/models/models.dart';
 import '../../providers/app_providers.dart';
 
@@ -41,63 +42,37 @@ class TenantSelectionScreen extends ConsumerWidget {
       }
     }
 
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+    return GradientScaffold(
+      title: 'Pilih Bengkel Aktif',
+      subtitle: 'Bengkel yang ingin digunakan',
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView.separated(
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
+              itemCount: tenants.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 14),
+              itemBuilder: (_, i) {
+                final t = tenants[i];
+                final isActive = active?.id == t.id;
+                return _TenantCard(
+                  tenant: t,
+                  active: isActive,
+                  onTap: () => choose(t),
+                );
+              },
+            ),
+          ),
+          if (!asSwitcher)
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (asSwitcher)
-                    IconButton(
-                      onPressed: () => context.pop(),
-                      icon: const Icon(Icons.arrow_back),
-                      padding: EdgeInsets.zero,
-                      alignment: Alignment.centerLeft,
-                    ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Pilih Bengkel Aktif',
-                    style:
-                        TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Anda terdaftar di beberapa bengkel. Pilih bengkel yang ingin digunakan.',
-                    style: TextStyle(color: AppColors.textSecondary),
-                  ),
-                ],
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              child: TextButton(
+                onPressed:
+                    tenants.isEmpty ? null : () => choose(tenants.first),
+                child: const Text('Ganti Bengkel Nanti'),
               ),
             ),
-            Expanded(
-              child: ListView.separated(
-                padding: const EdgeInsets.all(24),
-                itemCount: tenants.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 14),
-                itemBuilder: (_, i) {
-                  final t = tenants[i];
-                  final isActive = active?.id == t.id;
-                  return _TenantCard(
-                    tenant: t,
-                    active: isActive,
-                    onTap: () => choose(t),
-                  );
-                },
-              ),
-            ),
-            if (!asSwitcher)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-                child: TextButton(
-                  onPressed: tenants.isEmpty ? null : () => choose(tenants.first),
-                  child: const Text('Ganti Bengkel Nanti'),
-                ),
-              ),
-          ],
-        ),
+        ],
       ),
     );
   }

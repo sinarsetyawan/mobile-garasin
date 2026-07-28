@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/gradients.dart';
 import '../../core/widgets/garasin_logo.dart';
 import '../../core/widgets/gradient_button.dart';
 import '../../providers/app_providers.dart';
@@ -67,18 +68,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         children: [
           // ── Full-screen gradient background ──────────────────────────────
           Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFF1A2A6C), // deep navy
-                  Color(0xFF1565C0), // royal blue
-                  Color(0xFF0097A7), // teal
-                ],
-                stops: [0.0, 0.5, 1.0],
-              ),
-            ),
+            decoration: const BoxDecoration(gradient: AppGradients.deep),
           ),
           // ── Decorative circles ────────────────────────────────────────────
           Positioned(

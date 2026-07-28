@@ -5,6 +5,7 @@ import 'package:screen_protector/screen_protector.dart';
 
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/gradients.dart';
 import '../../core/widgets/garasin_logo.dart';
 import '../../core/widgets/gradient_button.dart';
 import '../../providers/app_providers.dart';
@@ -125,18 +126,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         children: [
           // ── Full-screen gradient background ──────────────────────────────
           Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFF1A2A6C), // deep navy
-                  Color(0xFF1565C0), // royal blue
-                  Color(0xFF0097A7), // teal
-                ],
-                stops: [0.0, 0.5, 1.0],
-              ),
-            ),
+            decoration: const BoxDecoration(gradient: AppGradients.deep),
           ),
           // ── Decorative circles ────────────────────────────────────────────
           Positioned(
@@ -356,6 +346,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
       );
 
+  /// Hanya bagian yang khas per-field; sisanya (fill, border, radius) diambil
+  /// dari `inputDecorationTheme` supaya seragam dengan seluruh aplikasi.
   InputDecoration _inputDecoration({
     required String hint,
     required IconData icon,
@@ -363,33 +355,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
-      prefixIcon: Icon(icon, color: AppColors.primary, size: 20),
+      prefixIcon: Icon(icon, size: 20),
       suffixIcon: suffix,
       isDense: true,
-      filled: true,
-      fillColor: AppColors.surfaceMuted,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide.none,
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.border),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.danger),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
-      ),
     );
   }
 

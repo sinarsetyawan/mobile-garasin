@@ -18,11 +18,27 @@ class GarasinLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Image.asset(
+    final image = Image.asset(
       'assets/images/logo.png',
       height: size,
       fit: BoxFit.contain,
       filterQuality: FilterQuality.high,
+    );
+    if (!onDark) return image;
+    // Halo putih lembut agar logo tidak "menempel" di header navy.
+    return Container(
+      padding: EdgeInsets.all(size * 0.12),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.white.withValues(alpha: 0.22),
+            blurRadius: size * 0.45,
+            spreadRadius: size * 0.02,
+          ),
+        ],
+      ),
+      child: image,
     );
   }
 }

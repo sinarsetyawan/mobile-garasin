@@ -6,6 +6,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/glass_card.dart';
+import '../../core/widgets/gradient_scaffold.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../data/models/models.dart';
 import '../../providers/app_providers.dart';
@@ -28,8 +29,8 @@ class _NotificationScreenState extends ConsumerState<NotificationScreen> {
   @override
   Widget build(BuildContext context) {
     final notifs = ref.watch(notificationListProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Notifikasi')),
+    return GradientScaffold(
+      title: 'Notifikasi',
       body: notifs.when(
         loading: () => const SkeletonList(itemHeight: 88),
         error: (e, _) => ErrorRetry(

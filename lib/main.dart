@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -9,10 +10,14 @@ import 'core/network/fcm_service.dart';
 import 'core/router/app_router.dart';
 import 'core/router/routes.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/gradient_header.dart';
 import 'providers/app_providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Seluruh layar bertumpu pada latar gelap di bagian atas (splash, login, dan
+  // header bergradient), jadi ikon status bar harus terang secara default.
+  SystemChrome.setSystemUIOverlayStyle(kLightStatusBar);
   await initializeDateFormatting('id_ID', null);
   // Restore any persisted JWT tokens before the first authenticated request.
   await tokenStore.hydrate();

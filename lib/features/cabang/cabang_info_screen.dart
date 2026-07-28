@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/glass_card.dart';
+import '../../core/widgets/gradient_scaffold.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../data/models/models.dart';
 import '../../providers/app_providers.dart';
@@ -20,8 +21,9 @@ class CabangInfoScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cabang = ref.watch(bengkelProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Informasi Cabang'), toolbarHeight: 64),
+    return GradientScaffold(
+      title: 'Informasi Cabang',
+      showBack: false,
       body: cabang.when(
         loading: () => const SkeletonList(itemHeight: 132),
         error: (e, _) => ErrorRetry(
@@ -37,7 +39,8 @@ class CabangInfoScreen extends ConsumerWidget {
             );
           }
           return ListView.separated(
-            padding: const EdgeInsets.all(16),
+            // Bawah dilebihkan agar kartu terakhir tidak tertutup bottom nav.
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 110),
             itemCount: list.length,
             separatorBuilder: (_, _) => const SizedBox(height: 14),
             itemBuilder: (_, i) => _CabangCard(cabang: list[i]),
