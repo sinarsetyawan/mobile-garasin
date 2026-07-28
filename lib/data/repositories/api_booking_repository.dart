@@ -66,6 +66,22 @@ class ApiBookingRepository implements BookingRepository {
   }
 
   @override
+  Future<List<Bengkel>> bengkelNearby(double lat, double lng) async {
+    final res = await _dio.get('/api/booking/bengkel/nearby',
+        queryParameters: {'lat': lat, 'lng': lng});
+    final body = _asMap(res.data);
+    if (res.statusCode != 200 || body['status'] != true) {
+      throw BookingException(_message(body, 'Gagal mengambil bengkel terdekat'));
+    }
+    final data = body['data'];
+    if (data is! List) return const [];
+    return data
+        .whereType<Map>()
+        .map((e) => Bengkel.fromJson(e.cast<String, dynamic>()))
+        .toList();
+  }
+
+  @override
   Future<List<JadwalOperasional>> operasional(String cabangId) async {
     final res = await _dio.get('/api/booking/bengkel/$cabangId/operasional');
     final body = _asMap(res.data);

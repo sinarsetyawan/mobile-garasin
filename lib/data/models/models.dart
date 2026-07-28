@@ -210,6 +210,10 @@ class Bengkel {
   final String namaCabang;
   final String alamat;
   final String? telepon;
+  final double? latitude;
+  final double? longitude;
+  final String? namaPerusahaan;
+  final double? jarakMeter;
 
   const Bengkel({
     required this.id,
@@ -217,6 +221,10 @@ class Bengkel {
     required this.namaCabang,
     required this.alamat,
     this.telepon,
+    this.latitude,
+    this.longitude,
+    this.namaPerusahaan,
+    this.jarakMeter,
   });
 
   factory Bengkel.fromJson(Map<String, dynamic> json) => Bengkel(
@@ -227,6 +235,12 @@ class Bengkel {
         telepon: (json['telepon'] as String?)?.isEmpty ?? true
             ? null
             : json['telepon'] as String,
+        latitude: (json['latitude'] as num?)?.toDouble(),
+        longitude: (json['longitude'] as num?)?.toDouble(),
+        namaPerusahaan: (json['namaPerusahaan'] as String?)?.isEmpty ?? true
+            ? null
+            : json['namaPerusahaan'] as String,
+        jarakMeter: (json['jarakMeter'] as num?)?.toDouble(),
       );
 }
 
@@ -462,6 +476,10 @@ class ServiceHistory {
   final double subtotalLayanan;
   final double subtotalBarang;
   final double diskon;
+  final double diskonPersen;
+  final String promoKode;
+  final String promoNama;
+  final double nominalPromo;
   final double pajak;
   final double feePlatform;
   final double total;
@@ -488,6 +506,10 @@ class ServiceHistory {
     this.subtotalLayanan = 0,
     this.subtotalBarang = 0,
     this.diskon = 0,
+    this.diskonPersen = 0,
+    this.promoKode = '',
+    this.promoNama = '',
+    this.nominalPromo = 0,
     this.pajak = 0,
     this.feePlatform = 0,
     required this.total,
@@ -528,6 +550,10 @@ class ServiceHistory {
       subtotalLayanan: money(json['subtotalLayanan']),
       subtotalBarang: money(json['subtotalBarang']),
       diskon: money(json['diskon']),
+      diskonPersen: money(json['diskonPersen']),
+      promoKode: (json['promoKode'] ?? '') as String,
+      promoNama: (json['promoNama'] ?? '') as String,
+      nominalPromo: money(json['nominalPromo']),
       pajak: money(json['pajak']),
       feePlatform: money(json['feePlatform']),
       total: money(json['total']),

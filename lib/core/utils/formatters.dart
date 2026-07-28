@@ -42,4 +42,9 @@ class Formatters {
   }
 
   static String km(num value) => '${number(value)} km';
+
+  /// Format jarak meter jadi label ringkas ("850 m" / "1.2 km").
+  static String distance(double meter) => meter < 1000
+      ? '${meter.round()} m'
+      : '${(meter / 1000).toStringAsFixed(1)} km';
 }

@@ -50,7 +50,9 @@ class HistoryServiceDetailScreen extends ConsumerWidget {
                     ],
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
+                const Divider(height: 1, color: AppColors.border),
+                const SizedBox(height: 14),
                 _info('Tanggal',
                     '${Formatters.dateFull(history.tanggal)} • ${Formatters.time(history.tanggal)}'),
                 _info('Tenant', history.tenantNama),
@@ -105,46 +107,56 @@ class HistoryServiceDetailScreen extends ConsumerWidget {
     );
   }
 
-  /// Rincian pembayaran: subtotal jasa/barang, diskon, pajak, fee platform,
-  /// total, lalu metode bayar + nominal masuk + kembalian.
+  /// Rincian pembayaran: subtotal jasa/barang, diskon, promo, pajak, fee
+  /// platform, total, lalu metode bayar + nominal masuk + kembalian.
   Widget _paymentSection() {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppColors.primary.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.15)),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const Text('Rincian Biaya',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
+          const SizedBox(height: 12),
           if (history.subtotalLayanan > 0)
             _amountRow('Subtotal Jasa', history.subtotalLayanan),
           if (history.subtotalBarang > 0)
             _amountRow('Subtotal Barang', history.subtotalBarang),
           if (history.diskon > 0)
-            _amountRow('Diskon', -history.diskon),
+            _amountRow(
+                'Diskon${history.diskonPersen > 0 ? ' (${Formatters.number(history.diskonPersen)}%)' : ''}',
+                -history.diskon),
+          if (history.nominalPromo > 0)
+            _amountRow(
+                'Promo${history.promoNama.isNotEmpty ? ' (${history.promoNama})' : ''}',
+                -history.nominalPromo),
           if (history.pajak > 0) _amountRow('Pajak', history.pajak),
           if (history.feePlatform > 0)
             _amountRow('Fee Platform', history.feePlatform),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Total Biaya',
-                    style: TextStyle(
-                        fontWeight: FontWeight.w700, fontSize: 15)),
-                Text(
-                  Formatters.rupiah(history.total),
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 18,
-                      color: AppColors.primary),
-                ),
-              ],
-            ),
+          const Divider(height: 24),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text('Total Biaya',
+                  style: TextStyle(
+                      fontWeight: FontWeight.w700, fontSize: 15)),
+              Text(
+                Formatters.rupiah(history.total),
+                style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 18,
+                    color: AppColors.primary),
+              ),
+            ],
           ),
           if (history.metodeBayar.isNotEmpty ||
               history.nominalDiterima > 0) ...[
+            const SizedBox(height: 12),
             const Divider(height: 8),
             const SizedBox(height: 8),
             if (history.metodeBayar.isNotEmpty)

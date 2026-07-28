@@ -121,6 +121,9 @@ abstract class BookingRepository {
   /// Bengkel (cabang) the customer can book at.
   Future<List<Bengkel>> bengkel();
 
+  /// Semua cabang lintas tenant, diurutkan dari yang terdekat ke [lat]/[lng].
+  Future<List<Bengkel>> bengkelNearby(double lat, double lng);
+
   /// Jadwal operasional harian (Senin–Minggu) sebuah cabang.
   Future<List<JadwalOperasional>> operasional(String cabangId);
 

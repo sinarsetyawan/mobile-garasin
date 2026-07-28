@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/auth/biometric_service.dart';
 import '../core/network/api_client.dart';
 import '../core/network/fcm_service.dart';
+import '../core/utils/location_helper.dart';
 import '../data/models/models.dart';
 import '../data/repositories/api_antrian_repository.dart';
 import '../data/repositories/api_auth_repository.dart';
@@ -281,6 +282,28 @@ final bengkelProvider = FutureProvider<List<Bengkel>>((ref) {
   ref.watch(sessionProvider.select((s) => s.activeTenant?.id));
   return ref.watch(bookingRepositoryProvider).bengkel();
 });
+
+/// Semua cabang lintas tenant, diurutkan terdekat dari lokasi GPS device.
+/// Butuh posisi lebih dulu (bukan sekadar refetch), jadi pakai [AsyncNotifier]
+/// (bukan [FutureProvider]) supaya ada [refresh] eksplisit untuk pull-to-refresh.
+class NearbyBengkelNotifier extends AsyncNotifier<List<Bengkel>> {
+  @override
+  Future<List<Bengkel>> build() async {
+    final pos = await currentPosition();
+    return ref
+        .read(bookingRepositoryProvider)
+        .bengkelNearby(pos.latitude, pos.longitude);
+  }
+
+  Future<void> refresh() async {
+    ref.invalidateSelf();
+    await future;
+  }
+}
+
+final nearbyBengkelProvider =
+    AsyncNotifierProvider<NearbyBengkelNotifier, List<Bengkel>>(
+        NearbyBengkelNotifier.new);
 
 final cabangOperasionalProvider =
     FutureProvider.family<List<JadwalOperasional>, String>((ref, cabangId) {

@@ -28,10 +28,20 @@ class ReminderScreen extends ConsumerWidget {
         ),
         data: (list) {
           if (list.isEmpty) {
-            return const EmptyState(
-              title: 'Belum Ada Reminder',
-              message: 'Pengingat servis kendaraan Anda akan muncul di sini.',
-              icon: Icons.notifications_active_outlined,
+            return RefreshIndicator(
+              onRefresh: () async => ref.invalidate(remindersProvider),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(16),
+                children: const [
+                  EmptyState(
+                    title: 'Belum Ada Reminder',
+                    message:
+                        'Pengingat servis kendaraan Anda akan muncul di sini.',
+                    icon: Icons.notifications_active_outlined,
+                  ),
+                ],
+              ),
             );
           }
           return RefreshIndicator(
@@ -73,6 +83,34 @@ class _ReminderCardState extends ConsumerState<_ReminderCard> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _confirmAct({
+    required String title,
+    required String message,
+    required String confirmLabel,
+    required Future<void> Function(String id) action,
+    required String okMsg,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(confirmLabel),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) await _act(action, okMsg);
   }
 
   void _snack(String msg, Color color) {
@@ -162,7 +200,16 @@ class _ReminderCardState extends ConsumerState<_ReminderCard> {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: _busy ? null : () => _act(repo.dismiss, 'Reminder diabaikan'),
+                  onPressed: _busy
+                      ? null
+                      : () => _confirmAct(
+                            title: 'Abaikan Reminder',
+                            message:
+                                'Apakah Anda yakin ingin mengabaikan reminder ini?',
+                            confirmLabel: 'Abaikan',
+                            action: repo.dismiss,
+                            okMsg: 'Reminder diabaikan',
+                          ),
                   icon: const Icon(Icons.notifications_off_outlined, size: 18),
                   label: const Text('Abaikan'),
                 ),
@@ -170,7 +217,16 @@ class _ReminderCardState extends ConsumerState<_ReminderCard> {
               const SizedBox(width: 10),
               Expanded(
                 child: FilledButton.icon(
-                  onPressed: _busy ? null : () => _act(repo.markDone, 'Reminder ditandai selesai'),
+                  onPressed: _busy
+                      ? null
+                      : () => _confirmAct(
+                            title: 'Tandai Sudah Diganti',
+                            message:
+                                'Apakah Anda yakin item ini sudah diganti/diselesaikan?',
+                            confirmLabel: 'Ya, Sudah',
+                            action: repo.markDone,
+                            okMsg: 'Reminder ditandai selesai',
+                          ),
                   icon: _busy
                       ? const SizedBox(
                           width: 16,

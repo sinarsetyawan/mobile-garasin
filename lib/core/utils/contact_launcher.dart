@@ -33,4 +33,11 @@ class ContactLauncher {
     final uri = Uri(scheme: 'tel', path: telepon.trim());
     await launchUrl(uri);
   }
+
+  /// Buka lokasi cabang di Google Maps.
+  static Future<void> openMaps(double lat, double lng) async {
+    final uri = Uri.parse(
+        'https://www.google.com/maps/search/?api=1&query=$lat,$lng');
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
 }

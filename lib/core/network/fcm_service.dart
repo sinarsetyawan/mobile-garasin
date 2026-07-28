@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../router/app_router.dart';
 import '../router/routes.dart';
+import '../theme/app_colors.dart';
 
 /// Global messenger so FCM foreground messages can show a SnackBar from outside
 /// the widget tree.
@@ -88,8 +89,50 @@ class FcmService {
     final body = n?.body ?? message.data['message'] ?? '';
     rootScaffoldMessengerKey.currentState?.showSnackBar(
       SnackBar(
-        content: Text(body.isEmpty ? title : '$title\n$body'),
-        action: SnackBarAction(label: 'Lihat', onPressed: () => _handleTap(message)),
+        backgroundColor: AppColors.deepNavy,
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        content: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.2),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.notifications_active,
+                  color: AppColors.secondary, size: 18),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5)),
+                  if (body.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(body,
+                        style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.85),
+                            fontSize: 12.5)),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+        action: SnackBarAction(
+          label: 'Lihat',
+          textColor: AppColors.secondaryLight,
+          onPressed: () => _handleTap(message),
+        ),
       ),
     );
   }

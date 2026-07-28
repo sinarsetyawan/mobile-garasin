@@ -133,9 +133,14 @@ class HistoryPenjualanDetailScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.primary.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.15)),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const Text('Rincian Biaya',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5)),
+          const SizedBox(height: 12),
           _amountRow('Subtotal Barang', subtotal),
           if (sale.diskon > 0)
             _amountRow(
@@ -153,25 +158,24 @@ class HistoryPenjualanDetailScreen extends StatelessWidget {
             _amountRow('Fee Platform', sale.feePlatform),
           if (sale.pembulatan != 0)
             _amountRow('Pembulatan', sale.pembulatan),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Total',
-                    style: TextStyle(
-                        fontWeight: FontWeight.w700, fontSize: 15)),
-                Text(
-                  Formatters.rupiah(sale.total),
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 18,
-                      color: AppColors.primary),
-                ),
-              ],
-            ),
+          const Divider(height: 24),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text('Total',
+                  style: TextStyle(
+                      fontWeight: FontWeight.w700, fontSize: 15)),
+              Text(
+                Formatters.rupiah(sale.total),
+                style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 18,
+                    color: AppColors.primary),
+              ),
+            ],
           ),
           if (sale.metodeBayar.isNotEmpty || sale.nominalDiterima > 0) ...[
+            const SizedBox(height: 12),
             const Divider(height: 8),
             const SizedBox(height: 8),
             if (sale.metodeBayar.isNotEmpty)

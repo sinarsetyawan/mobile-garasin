@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/location_helper.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/glass_card.dart';
@@ -170,31 +171,10 @@ class _BookingCardState extends ConsumerState<_BookingCard> {
   /// ensuring location services are on. Returns `null` (and shows a message) if
   /// unavailable, so check-in can abort gracefully.
   Future<Position?> _currentPosition() async {
-    if (!await Geolocator.isLocationServiceEnabled()) {
-      if (mounted) {
-        _snack('Aktifkan layanan lokasi (GPS) untuk check-in.', AppColors.danger);
-      }
-      return null;
-    }
-    var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-    }
-    if (permission == LocationPermission.denied ||
-        permission == LocationPermission.deniedForever) {
-      if (mounted) {
-        _snack('Izin lokasi diperlukan untuk check-in.', AppColors.danger);
-      }
-      return null;
-    }
     try {
-      return await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
-      );
-    } catch (_) {
-      if (mounted) {
-        _snack('Gagal mendapatkan lokasi. Coba lagi.', AppColors.danger);
-      }
+      return await currentPosition();
+    } on LocationException catch (e) {
+      if (mounted) _snack(e.message, AppColors.danger);
       return null;
     }
   }
@@ -242,6 +222,29 @@ class _BookingCardState extends ConsumerState<_BookingCard> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _confirmCancel() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Batalkan Booking'),
+        content: const Text('Apakah Anda yakin ingin membatalkan booking ini?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Tidak'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            child: const Text('Ya, Batalkan'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) await _cancel();
   }
 
   Future<void> _cancel() async {
@@ -328,7 +331,7 @@ class _BookingCardState extends ConsumerState<_BookingCard> {
               children: [
                 if (canCancel)
                   TextButton(
-                    onPressed: _busy ? null : _cancel,
+                    onPressed: _busy ? null : _confirmCancel,
                     style: TextButton.styleFrom(
                         foregroundColor: AppColors.danger),
                     child: const Text('Batalkan'),
