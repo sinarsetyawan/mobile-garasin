@@ -40,4 +40,10 @@ class ContactLauncher {
         'https://www.google.com/maps/search/?api=1&query=$lat,$lng');
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
+
+  /// Buka halaman kebijakan privasi di browser eksternal.
+  static Future<void> openPrivacyPolicy() async {
+    final uri = Uri.parse('https://garasin.com/kebijakan-privasi');
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
 }

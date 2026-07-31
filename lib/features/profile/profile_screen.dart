@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/contact_launcher.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/gradient_header.dart';
 import '../../features/tenant/tenant_selection_screen.dart';
@@ -97,7 +98,8 @@ class ProfileScreen extends ConsumerWidget {
                 () => context.push(Routes.settings)),
             _MenuItem(Icons.password, 'Ubah Password',
                 () => context.push(Routes.changePassword)),
-            _MenuItem(Icons.privacy_tip_outlined, 'Kebijakan Privasi', () {}),
+            _MenuItem(Icons.privacy_tip_outlined, 'Kebijakan Privasi',
+                () => ContactLauncher.openPrivacyPolicy()),
           ]),
           const SizedBox(height: 24),
           Padding(

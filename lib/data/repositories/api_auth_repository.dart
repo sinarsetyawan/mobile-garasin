@@ -55,6 +55,18 @@ class ApiAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> changePassword(String oldPassword, String newPassword) async {
+    final res = await _dio.put('/api/auth/profile', data: {
+      'password': oldPassword,
+      'newPassword': newPassword,
+    });
+    final body = _asMap(res.data);
+    if (res.statusCode != 200 || body['status'] != true) {
+      throw AuthException(_message(body, 'Gagal mengubah password'));
+    }
+  }
+
+  @override
   Future<Customer> register(String nama, String email, String noHp,
       String password, String kodeLangganan) async {
     final res = await _dio.post('/api/auth/register', data: {
@@ -76,7 +88,25 @@ class ApiAuthRepository implements AuthRepository {
 
   @override
   Future<void> forgotPassword(String email) async {
-    // No backend endpoint yet — no-op stub.
+    final res = await _dio.post('/api/auth/forgot-password', data: {'email': email});
+    final body = _asMap(res.data);
+    if (res.statusCode != 200 || body['status'] != true) {
+      throw AuthException(_message(body, 'Gagal mengirim kode OTP'));
+    }
+  }
+
+  @override
+  Future<void> resetPasswordWithOtp(
+      String email, String otp, String newPassword) async {
+    final res = await _dio.post('/api/auth/reset-password', data: {
+      'email': email,
+      'otp': otp,
+      'newPassword': newPassword,
+    });
+    final body = _asMap(res.data);
+    if (res.statusCode != 200 || body['status'] != true) {
+      throw AuthException(_message(body, 'Gagal reset password'));
+    }
   }
 
   @override

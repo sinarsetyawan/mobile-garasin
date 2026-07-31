@@ -273,14 +273,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               ],
                             ],
                           ),
-                          const SizedBox(height: 14),
-                          _divider(),
-                          const SizedBox(height: 12),
-                          _socialButton(
-                            icon: Icons.g_mobiledata,
-                            label: 'Masuk dengan Google',
-                            onTap: () {},
-                          ),
                         ],
                       ),
                     ),
@@ -373,35 +365,4 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
       );
 
-  Widget _divider() => Row(
-        children: [
-          const Expanded(child: Divider()),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Text(
-              'atau',
-              style: TextStyle(color: AppColors.textMuted, fontSize: 12),
-            ),
-          ),
-          const Expanded(child: Divider()),
-        ],
-      );
-
-  Widget _socialButton({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return OutlinedButton.icon(
-      onPressed: onTap,
-      icon: Icon(icon, size: 22, color: AppColors.textPrimary),
-      label: Text(label, style: const TextStyle(fontSize: 14)),
-      style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.textPrimary,
-        side: const BorderSide(color: AppColors.border),
-        padding: const EdgeInsets.symmetric(vertical: 13),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-    );
-  }
 }

@@ -30,6 +30,8 @@ abstract class AuthRepository {
   Future<Customer> register(
       String nama, String email, String noHp, String password, String kodeLangganan);
   Future<void> forgotPassword(String email);
+  Future<void> resetPasswordWithOtp(String email, String otp, String newPassword);
+  Future<void> changePassword(String oldPassword, String newPassword);
   Future<List<Tenant>> myTenants();
 
   /// Pilih / ganti perusahaan aktif. Menerbitkan ulang token dengan
@@ -62,6 +64,15 @@ class MockAuthRepository implements AuthRepository {
 
   @override
   Future<void> forgotPassword(String email) async =>
+      Future.delayed(_delay);
+
+  @override
+  Future<void> resetPasswordWithOtp(
+          String email, String otp, String newPassword) async =>
+      Future.delayed(_delay);
+
+  @override
+  Future<void> changePassword(String oldPassword, String newPassword) async =>
       Future.delayed(_delay);
 
   @override
