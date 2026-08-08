@@ -298,6 +298,73 @@ class LiburKhusus {
       );
 }
 
+/// Layanan cabang yang dipublish untuk booking online.
+class PublishedLayanan {
+  final String layananId;
+  final String kodeLayanan;
+  final String namaLayanan;
+  final double hargaLayanan;
+  final int? durasi;
+
+  const PublishedLayanan({
+    required this.layananId,
+    required this.kodeLayanan,
+    required this.namaLayanan,
+    required this.hargaLayanan,
+    this.durasi,
+  });
+
+  factory PublishedLayanan.fromJson(Map<String, dynamic> json) =>
+      PublishedLayanan(
+        layananId: '${json['layananId'] ?? ''}',
+        kodeLayanan: (json['kodeLayanan'] ?? '') as String,
+        namaLayanan: (json['namaLayanan'] ?? '') as String,
+        hargaLayanan: (json['hargaLayanan'] as num?)?.toDouble() ?? 0,
+        durasi: (json['durasi'] as num?)?.toInt(),
+      );
+}
+
+/// One page of published layanan from `/api/booking/bengkel/:id/layanan`.
+class PublishedLayananPage {
+  final List<PublishedLayanan> items;
+  final int page;
+  final int total;
+  final bool hasMore;
+
+  const PublishedLayananPage({
+    required this.items,
+    required this.page,
+    required this.total,
+    required this.hasMore,
+  });
+}
+
+/// Satu layanan yang tercatat pada booking.
+class BookingLayananItem {
+  final String layananId;
+  final String kodeLayanan;
+  final String namaLayanan;
+  final double hargaLayanan;
+  final int? durasi;
+
+  const BookingLayananItem({
+    required this.layananId,
+    required this.kodeLayanan,
+    required this.namaLayanan,
+    required this.hargaLayanan,
+    this.durasi,
+  });
+
+  factory BookingLayananItem.fromJson(Map<String, dynamic> json) =>
+      BookingLayananItem(
+        layananId: '${json['layananId'] ?? ''}',
+        kodeLayanan: (json['kodeLayanan'] ?? '') as String,
+        namaLayanan: (json['namaLayanan'] ?? '') as String,
+        hargaLayanan: (json['hargaLayanan'] as num?)?.toDouble() ?? 0,
+        durasi: (json['durasi'] as num?)?.toInt(),
+      );
+}
+
 class Booking {
   final String id;
   final String bengkelNama;
@@ -309,6 +376,9 @@ class Booking {
   final String channel;
   final DateTime? createdAt;
   final String? nomorAntrian;
+  final String? kodeBooking;
+  final String? keluhan;
+  final List<BookingLayananItem> layananItems;
 
   const Booking({
     required this.id,
@@ -321,7 +391,14 @@ class Booking {
     this.channel = 'ONLINE',
     this.createdAt,
     this.nomorAntrian,
+    this.kodeBooking,
+    this.keluhan,
+    this.layananItems = const [],
   });
+
+  /// Total estimasi pengerjaan dari durasi semua layanan terpilih (menit).
+  int get estimasiPengerjaanMenit =>
+      layananItems.fold(0, (sum, l) => sum + (l.durasi ?? 0));
 
   /// Human label for the booking channel (ONLINE / WALK_IN / FRONTDESK).
   String get channelLabel => switch (channel.toUpperCase()) {
@@ -331,30 +408,48 @@ class Booking {
         _ => channel,
       };
 
-  factory Booking.fromJson(Map<String, dynamic> json) => Booking(
-        id: '${json['id'] ?? ''}',
-        bengkelNama: (json['namaCabang'] ?? '') as String,
-        kodeCabang: (json['kodeCabang'] as String?)?.isEmpty ?? true
-            ? null
-            : json['kodeCabang'] as String,
-        bengkelAlamat: (json['alamatCabang'] as String?)?.isEmpty ?? true
-            ? null
-            : json['alamatCabang'] as String,
-        namaPerusahaan: (json['namaPerusahaan'] as String?)?.isEmpty ?? true
-            ? null
-            : json['namaPerusahaan'] as String,
-        tanggal:
-            DateTime.tryParse('${json['tanggalBooking'] ?? ''}')?.toLocal() ??
-                DateTime.now(),
-        status: bookingStatusFromApi(json['statusBooking'] as String?),
-        channel: (json['channelBooking'] as String?)?.isEmpty ?? true
-            ? 'ONLINE'
-            : json['channelBooking'] as String,
-        createdAt: DateTime.tryParse('${json['createdAt'] ?? ''}')?.toLocal(),
-        nomorAntrian: (json['nomorAntrian'] as String?)?.isEmpty ?? true
-            ? null
-            : json['nomorAntrian'] as String,
-      );
+  factory Booking.fromJson(Map<String, dynamic> json) {
+    final rawItems = json['layananItems'];
+    final items = rawItems is List
+        ? rawItems
+            .whereType<Map>()
+            .map((e) =>
+                BookingLayananItem.fromJson(e.cast<String, dynamic>()))
+            .toList()
+        : const <BookingLayananItem>[];
+
+    return Booking(
+      id: '${json['id'] ?? ''}',
+      bengkelNama: (json['namaCabang'] ?? '') as String,
+      kodeCabang: (json['kodeCabang'] as String?)?.isEmpty ?? true
+          ? null
+          : json['kodeCabang'] as String,
+      bengkelAlamat: (json['alamatCabang'] as String?)?.isEmpty ?? true
+          ? null
+          : json['alamatCabang'] as String,
+      namaPerusahaan: (json['namaPerusahaan'] as String?)?.isEmpty ?? true
+          ? null
+          : json['namaPerusahaan'] as String,
+      tanggal:
+          DateTime.tryParse('${json['tanggalBooking'] ?? ''}')?.toLocal() ??
+              DateTime.now(),
+      status: bookingStatusFromApi(json['statusBooking'] as String?),
+      channel: (json['channelBooking'] as String?)?.isEmpty ?? true
+          ? 'ONLINE'
+          : json['channelBooking'] as String,
+      createdAt: DateTime.tryParse('${json['createdAt'] ?? ''}')?.toLocal(),
+      nomorAntrian: (json['nomorAntrian'] as String?)?.isEmpty ?? true
+          ? null
+          : json['nomorAntrian'] as String,
+      kodeBooking: (json['kodeBooking'] as String?)?.isEmpty ?? true
+          ? null
+          : json['kodeBooking'] as String,
+      keluhan: (json['keluhan'] as String?)?.isEmpty ?? true
+          ? null
+          : json['keluhan'] as String,
+      layananItems: items,
+    );
+  }
 }
 
 /// One page of bookings returned by the paginated `/api/booking` endpoint.

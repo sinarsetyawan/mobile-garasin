@@ -113,11 +113,65 @@ class ApiBookingRepository implements BookingRepository {
   }
 
   @override
-  Future<Booking> create(String cabangId, DateTime tanggal) async {
-    final res = await _dio.post('/api/booking/', data: {
+  Future<PublishedLayananPage> fetchPublishedLayanan(
+    String cabangId, {
+    int page = 1,
+    int limit = 20,
+    String? query,
+  }) async {
+    final params = <String, dynamic>{
+      'page': page,
+      'limit': limit,
+    };
+    final q = query?.trim();
+    if (q != null && q.isNotEmpty) {
+      params['q'] = q;
+    }
+    final res = await _dio.get(
+      '/api/booking/bengkel/$cabangId/layanan',
+      queryParameters: params,
+    );
+    final body = _asMap(res.data);
+    if (res.statusCode != 200 || body['status'] != true) {
+      throw BookingException(_message(body, 'Gagal mengambil layanan'));
+    }
+    final data = _asMap(body['data']);
+    final items = data['items'];
+    final list = items is List
+        ? items
+            .whereType<Map>()
+            .map((e) => PublishedLayanan.fromJson(e.cast<String, dynamic>()))
+            .toList()
+        : <PublishedLayanan>[];
+    return PublishedLayananPage(
+      items: list,
+      page: (data['page'] as num?)?.toInt() ?? page,
+      total: (data['total'] as num?)?.toInt() ?? list.length,
+      hasMore: data['hasMore'] == true,
+    );
+  }
+
+  @override
+  Future<Booking> create(
+    String cabangId,
+    DateTime tanggal, {
+    String? keluhan,
+    List<String>? layananIds,
+  }) async {
+    final payload = <String, dynamic>{
       'cabangId': int.tryParse(cabangId) ?? cabangId,
       'tanggalBooking': _dateOnly(tanggal),
-    });
+    };
+    if (keluhan != null && keluhan.trim().isNotEmpty) {
+      payload['keluhan'] = keluhan.trim();
+    }
+    if (layananIds != null && layananIds.isNotEmpty) {
+      payload['layananIds'] = layananIds
+          .map((id) => int.tryParse(id))
+          .whereType<int>()
+          .toList();
+    }
+    final res = await _dio.post('/api/booking/', data: payload);
     final body = _asMap(res.data);
     if ((res.statusCode != 200 && res.statusCode != 201) ||
         body['status'] != true) {

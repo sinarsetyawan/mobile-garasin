@@ -141,8 +141,21 @@ abstract class BookingRepository {
   /// Tanggal libur khusus sebuah cabang.
   Future<List<LiburKhusus>> liburKhusus(String cabangId);
 
+  /// Layanan cabang yang dipublish untuk booking online (paginated).
+  Future<PublishedLayananPage> fetchPublishedLayanan(
+    String cabangId, {
+    int page = 1,
+    int limit = 20,
+    String? query,
+  });
+
   /// Creates a booking at [cabangId] for the given service [tanggal].
-  Future<Booking> create(String cabangId, DateTime tanggal);
+  Future<Booking> create(
+    String cabangId,
+    DateTime tanggal, {
+    String? keluhan,
+    List<String>? layananIds,
+  });
 
   Future<void> cancel(String id);
 

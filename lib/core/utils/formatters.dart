@@ -43,6 +43,17 @@ class Formatters {
 
   static String km(num value) => '${number(value)} km';
 
+  /// Format durasi menit jadi label human-readable ("45 menit", "1 jam 30 menit").
+  static String durasi(int? minutes) {
+    final m = minutes ?? 0;
+    if (m <= 0) return '-';
+    final jam = m ~/ 60;
+    final menit = m % 60;
+    if (jam == 0) return '$menit menit';
+    if (menit == 0) return '$jam jam';
+    return '$jam jam $menit menit';
+  }
+
   /// Format jarak meter jadi label ringkas ("850 m" / "1.2 km").
   static String distance(double meter) => meter < 1000
       ? '${meter.round()} m'

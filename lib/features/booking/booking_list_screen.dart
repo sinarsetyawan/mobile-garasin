@@ -276,6 +276,50 @@ class _BookingCardState extends ConsumerState<_BookingCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (booking.kodeBooking != null) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: AppColors.primary.withValues(alpha: 0.18),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.confirmation_number_outlined,
+                      size: 18, color: AppColors.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Kode Booking',
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                        Text(
+                          booking.kodeBooking!,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
+                            letterSpacing: 0.4,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           if (booking.namaPerusahaan != null) ...[
             Text(booking.namaPerusahaan!,
                 style: const TextStyle(
@@ -314,6 +358,34 @@ class _BookingCardState extends ConsumerState<_BookingCard> {
           _row(Icons.schedule, 'Booking: ${Formatters.date(booking.tanggal)}'),
           const SizedBox(height: 8),
           _row(Icons.tune, 'Channel: ${booking.channelLabel}'),
+          if (booking.layananItems.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            _row(
+              Icons.build_outlined,
+              booking.layananItems
+                  .map((l) {
+                    final parts = <String>[
+                      l.namaLayanan,
+                      if (l.kodeLayanan.isNotEmpty) '(${l.kodeLayanan})',
+                      if (l.durasi != null) Formatters.durasi(l.durasi),
+                      Formatters.rupiah(l.hargaLayanan),
+                    ];
+                    return parts.join(' • ');
+                  })
+                  .join('\n'),
+            ),
+            if (booking.estimasiPengerjaanMenit > 0) ...[
+              const SizedBox(height: 8),
+              _row(
+                Icons.timer_outlined,
+                'Estimasi pengerjaan: ${Formatters.durasi(booking.estimasiPengerjaanMenit)}',
+              ),
+            ],
+          ],
+          if (booking.keluhan != null) ...[
+            const SizedBox(height: 8),
+            _row(Icons.report_problem_outlined, 'Keluhan: ${booking.keluhan}'),
+          ],
           if (booking.createdAt != null) ...[
             const SizedBox(height: 8),
             _row(Icons.event_available,
