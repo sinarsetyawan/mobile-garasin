@@ -8,6 +8,9 @@ class Routes {
   static const forgotPassword = '/forgot-password';
   static const tenantSelection = '/tenant-selection';
 
+  /// Ganti bengkel dari dalam app (push + pop, bukan go home).
+  static const tenantSwitcher = '/tenant-selection?switcher=true';
+
   // Shell tabs
   static const home = '/home';
   static const bookingList = '/booking';

@@ -7,7 +7,6 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/contact_launcher.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/gradient_header.dart';
-import '../../features/tenant/tenant_selection_screen.dart';
 import '../../providers/app_providers.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -46,12 +45,7 @@ class ProfileScreen extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: GlassCard(
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        const TenantSelectionScreen(asSwitcher: true),
-                  ),
-                ),
+                onTap: () => context.push(Routes.tenantSwitcher),
                 child: Row(
                   children: [
                     const Icon(Icons.store_mall_directory,

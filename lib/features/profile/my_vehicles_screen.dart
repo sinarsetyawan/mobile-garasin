@@ -14,37 +14,47 @@ import '../../providers/app_providers.dart';
 class MyVehiclesScreen extends ConsumerWidget {
   const MyVehiclesScreen({super.key});
 
+  Future<void> _refresh(WidgetRef ref) async {
+    ref.invalidate(vehiclesProvider);
+    await ref.read(vehiclesProvider.future);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final vehicles = ref.watch(vehiclesProvider);
     return GradientScaffold(
       title: 'Kendaraan Saya',
-      // floatingActionButton: FloatingActionButton.extended(
-      //   onPressed: () {},
-      //   backgroundColor: AppColors.primary,
-      //   icon: const Icon(Icons.add, color: Colors.white),
-      //   label: const Text('Tambah cr', style: TextStyle(color: Colors.white)),
-      // ),
-      body: vehicles.when(
-        loading: () => const SkeletonList(itemHeight: 230),
-        error: (e, _) => ErrorRetry(
-          error: e,
-          onRetry: () => ref.invalidate(vehiclesProvider),
-        ),
-        data: (list) {
-          if (list.isEmpty) {
-            return const EmptyState(
-              title: 'Belum Ada Kendaraan',
-              message: 'Tambahkan kendaraan untuk mempermudah booking servis.',
+      body: RefreshIndicator(
+        onRefresh: () => _refresh(ref),
+        child: vehicles.when(
+          loading: () => const SkeletonList(itemHeight: 230),
+          error: (e, _) => ErrorRetry(
+            error: e,
+            onRetry: () => ref.invalidate(vehiclesProvider),
+          ),
+          data: (list) {
+            if (list.isEmpty) {
+              return ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(16),
+                children: const [
+                  EmptyState(
+                    title: 'Belum Ada Kendaraan',
+                    message:
+                        'Tambahkan kendaraan untuk mempermudah booking servis.',
+                  ),
+                ],
+              );
+            }
+            return ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(16),
+              itemCount: list.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 14),
+              itemBuilder: (_, i) => _VehicleCard(vehicle: list[i]),
             );
-          }
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: list.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 14),
-            itemBuilder: (_, i) => _VehicleCard(vehicle: list[i]),
-          );
-        },
+          },
+        ),
       ),
     );
   }
@@ -62,7 +72,6 @@ class _VehicleCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header: ikon + judul + plat + aksi
           Row(
             children: [
               Container(
@@ -97,7 +106,6 @@ class _VehicleCard extends StatelessWidget {
             ],
           ),
           const Divider(height: 20),
-          // Detail lengkap (sesuai kendaraan.go)
           _infoRow('Merk', v.merk),
           _infoRow('Tipe', v.tipe),
           _infoRow('Nomor Polisi', v.platNomor),

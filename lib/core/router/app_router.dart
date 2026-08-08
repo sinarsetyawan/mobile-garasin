@@ -49,75 +49,102 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: Routes.tenantSelection,
-      builder: (_, _) => const TenantSelectionScreen(),
+      builder: (_, state) => TenantSelectionScreen(
+        asSwitcher: state.uri.queryParameters['switcher'] == 'true',
+      ),
     ),
 
-    // Sub-routes pushed above the shell.
+    // Sub-routes pushed above the shell. parentNavigatorKey keeps them on the
+    // root navigator so paths like /antrian/history don't collide with the
+    // /antrian shell branch (duplicate GlobalKey assertion).
     GoRoute(
       path: Routes.antrianHistory,
+      parentNavigatorKey: _rootKey,
       builder: (_, _) => const AntrianHistoryScreen(),
     ),
     GoRoute(
       path: Routes.bookingCreate,
+      parentNavigatorKey: _rootKey,
       builder: (_, _) => const BookingCreateScreen(),
     ),
     GoRoute(
       path: Routes.promoList,
+      parentNavigatorKey: _rootKey,
       builder: (_, _) => const PromoListScreen(),
     ),
     GoRoute(
       path: Routes.notifications,
+      parentNavigatorKey: _rootKey,
       builder: (_, _) => const NotificationScreen(),
     ),
-    GoRoute(path: Routes.reminder, builder: (_, _) => const ReminderScreen()),
+    GoRoute(
+      path: Routes.reminder,
+      parentNavigatorKey: _rootKey,
+      builder: (_, _) => const ReminderScreen(),
+    ),
     GoRoute(
       path: Routes.historyService,
+      parentNavigatorKey: _rootKey,
       builder: (_, _) => const HistoryServiceScreen(),
     ),
     GoRoute(
       path: Routes.historyServiceDetail,
+      parentNavigatorKey: _rootKey,
       builder: (_, state) =>
           HistoryServiceDetailScreen(history: state.extra as ServiceHistory),
     ),
     GoRoute(
       path: Routes.historyPenjualan,
+      parentNavigatorKey: _rootKey,
       builder: (_, _) => const HistoryPenjualanScreen(),
     ),
     GoRoute(
       path: Routes.feedbackCreate,
+      parentNavigatorKey: _rootKey,
       builder: (_, state) =>
           FeedbackCreateScreen(transaksiId: state.extra as String),
     ),
     GoRoute(
       path: Routes.feedbackDetail,
+      parentNavigatorKey: _rootKey,
       builder: (_, state) =>
           FeedbackDetailScreen(transaksiId: state.extra as String),
     ),
     GoRoute(
       path: Routes.historyPenjualanDetail,
+      parentNavigatorKey: _rootKey,
       builder: (_, state) =>
           HistoryPenjualanDetailScreen(sale: state.extra as SaleHistory),
     ),
     GoRoute(
       path: Routes.detailCabang,
+      parentNavigatorKey: _rootKey,
       builder: (_, state) =>
           DetailCabangScreen(cabang: state.extra as Bengkel),
     ),
     GoRoute(
       path: Routes.profileDetail,
+      parentNavigatorKey: _rootKey,
       builder: (_, _) => const ProfileDetailScreen(),
     ),
     GoRoute(
       path: Routes.membership,
+      parentNavigatorKey: _rootKey,
       builder: (_, _) => const MembershipScreen(),
     ),
     GoRoute(
       path: Routes.myVehicles,
+      parentNavigatorKey: _rootKey,
       builder: (_, _) => const MyVehiclesScreen(),
     ),
-    GoRoute(path: Routes.settings, builder: (_, _) => const SettingsScreen()),
+    GoRoute(
+      path: Routes.settings,
+      parentNavigatorKey: _rootKey,
+      builder: (_, _) => const SettingsScreen(),
+    ),
     GoRoute(
       path: Routes.changePassword,
+      parentNavigatorKey: _rootKey,
       builder: (_, _) => const ChangePasswordScreen(),
     ),
 

@@ -11,8 +11,6 @@ import '../../core/widgets/section_header.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../data/models/models.dart';
 import '../../providers/app_providers.dart';
-import '../tenant/tenant_selection_screen.dart';
-
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -140,11 +138,7 @@ class _Header extends StatelessWidget {
       child: GlassCard(
         glass: true,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => const TenantSelectionScreen(asSwitcher: true),
-          ),
-        ),
+        onTap: () => context.push(Routes.tenantSwitcher),
         child: Row(
           children: [
             Container(

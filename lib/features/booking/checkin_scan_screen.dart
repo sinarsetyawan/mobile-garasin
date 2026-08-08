@@ -48,9 +48,12 @@ class _CheckinScanScreenState extends State<CheckinScanScreen> {
   Future<void> _completeWithCode(String code) async {
     if (_handled || !mounted) return;
     _handled = true;
-    await _controller.stop();
-    if (!mounted) return;
-    Navigator.of(context).pop(code);
+    // Pop dulu agar layar scan langsung tertutup; stop kamera di background.
+    // Urutan stop → pop bisa membuat widget unmount sebelum pop (khususnya
+    // setelah baca QR dari galeri).
+    final navigator = Navigator.of(context);
+    unawaited(_controller.stop());
+    navigator.pop(code);
   }
 
   void _onDetect(BarcodeCapture capture) {
@@ -73,14 +76,16 @@ class _CheckinScanScreenState extends State<CheckinScanScreen> {
   Future<void> _pickFromGallery() async {
     if (_handled || _analyzingGallery) return;
 
+    setState(() => _analyzingGallery = true);
+    // Jeda live scan saat memilih dari galeri agar tidak bentrok dengan analyzeImage.
+    await _controller.stop();
+
     try {
       final image = await _imagePicker.pickImage(
         source: ImageSource.gallery,
         imageQuality: 100,
       );
       if (image == null || !mounted) return;
-
-      setState(() => _analyzingGallery = true);
 
       final capture = await _controller.analyzeImage(image.path);
       final code = _extractCode(capture);
@@ -93,7 +98,10 @@ class _CheckinScanScreenState extends State<CheckinScanScreen> {
     } catch (e) {
       _showSnack('Gagal membaca gambar dari galeri. Periksa izin galeri di pengaturan.');
     } finally {
-      if (mounted) setState(() => _analyzingGallery = false);
+      if (mounted && !_handled) {
+        setState(() => _analyzingGallery = false);
+        unawaited(_controller.start());
+      }
     }
   }
 

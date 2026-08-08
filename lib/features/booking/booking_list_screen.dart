@@ -183,6 +183,11 @@ class _BookingCardState extends ConsumerState<_BookingCard> {
   /// Opens the camera scanner, validates the QR against this booking's branch,
   /// then calls the check-in endpoint.
   Future<void> _checkIn() async {
+    // Ambil GPS dulu (sebelum scan) supaya koordinat emulator/device yang
+    // baru di-set langsung dipakai, bukan cache dari sesi sebelumnya.
+    final pos = await _currentPosition();
+    if (!mounted || pos == null) return;
+
     final code = await Navigator.of(context).push<String>(
       MaterialPageRoute(builder: (_) => const CheckinScanScreen()),
     );
@@ -194,10 +199,6 @@ class _BookingCardState extends ConsumerState<_BookingCard> {
       _snack('QR bukan untuk cabang booking ini.', AppColors.danger);
       return;
     }
-
-    // Ambil lokasi GPS agar backend bisa memvalidasi kehadiran dalam radius cabang.
-    final pos = await _currentPosition();
-    if (!mounted || pos == null) return;
 
     setState(() => _busy = true);
     try {

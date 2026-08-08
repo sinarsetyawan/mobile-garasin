@@ -3,6 +3,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../providers/app_providers.dart';
 import '../router/app_router.dart';
@@ -87,6 +88,11 @@ class FcmService {
   }
 
   void _showForeground(RemoteMessage message) {
+    final type = (message.data['type'] ?? '').toString().toUpperCase();
+    if (type.startsWith('ANTRIAN')) {
+      _ref.invalidate(antrianProvider);
+    }
+
     final n = message.notification;
     final title = n?.title ?? message.data['title'] ?? 'Notifikasi';
     final body = n?.body ?? message.data['message'] ?? '';
@@ -140,12 +146,19 @@ class FcmService {
     );
   }
 
+  void _navigateFromNotification(void Function(GoRouter router) navigate) {
+    // FCM callbacks can fire mid-frame; defer so GoRouter doesn't collide with
+    // the shell navigator's reserved route keys.
+    WidgetsBinding.instance.addPostFrameCallback((_) => navigate(appRouter));
+  }
+
   Future<void> _handleTap(RemoteMessage message) async {
     final type = (message.data['type'] ?? '').toString().toUpperCase();
     final referenceId = message.data['referenceId']?.toString();
 
     if (type.startsWith('ANTRIAN')) {
-      appRouter.push(Routes.antrian);
+      _ref.invalidate(antrianProvider);
+      _navigateFromNotification((router) => router.go(Routes.antrian));
       return;
     }
 
@@ -153,10 +166,14 @@ class FcmService {
       try {
         final history =
             await _ref.read(historyRepositoryProvider).serviceById(referenceId);
-        appRouter.push(Routes.historyServiceDetail, extra: history);
+        _navigateFromNotification(
+          (router) => router.push(Routes.historyServiceDetail, extra: history),
+        );
       } catch (e) {
         debugPrint('FCM deep-link servis gagal: $e');
-        appRouter.push(Routes.notifications);
+        _navigateFromNotification(
+          (router) => router.push(Routes.notifications),
+        );
       }
       return;
     }
@@ -164,14 +181,18 @@ class FcmService {
     if (type == 'PENJUALAN_LUNAS' && referenceId != null) {
       try {
         final sale = await _ref.read(historyRepositoryProvider).saleById(referenceId);
-        appRouter.push(Routes.historyPenjualanDetail, extra: sale);
+        _navigateFromNotification(
+          (router) => router.push(Routes.historyPenjualanDetail, extra: sale),
+        );
       } catch (e) {
         debugPrint('FCM deep-link penjualan gagal: $e');
-        appRouter.push(Routes.notifications);
+        _navigateFromNotification(
+          (router) => router.push(Routes.notifications),
+        );
       }
       return;
     }
 
-    appRouter.push(Routes.notifications);
+    _navigateFromNotification((router) => router.push(Routes.notifications));
   }
 }
