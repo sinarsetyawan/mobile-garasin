@@ -59,7 +59,30 @@ class GradientScaffold extends StatelessWidget {
       backgroundColor: AppColors.royalBlue,
       floatingActionButton: floatingActionButton,
       floatingActionButtonLocation: floatingActionButtonLocation,
-      bottomNavigationBar: bottomBar,
+      bottomNavigationBar: bottomBar == null
+          ? null
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                border: const Border(
+                  top: BorderSide(color: AppColors.border),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.deepNavy.withValues(alpha: 0.06),
+                    blurRadius: 8,
+                    offset: const Offset(0, -2),
+                  ),
+                ],
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                  child: bottomBar!,
+                ),
+              ),
+            ),
       body: Column(
         children: [
           GradientHeader(

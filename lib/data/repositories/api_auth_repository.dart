@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../core/network/api_client.dart';
+import '../../core/utils/auth_utils.dart';
 import '../models/models.dart';
 import 'repositories.dart';
 
@@ -24,8 +25,9 @@ class ApiAuthRepository implements AuthRepository {
 
   @override
   Future<LoginResult> login(String identifier, String password) async {
+    final normalizedId = normalizeAuthIdentifier(identifier);
     final res = await _dio.post('/api/auth/login', data: {
-      'email': identifier,
+      'email': normalizedId,
       'password': password,
       // Jalur email/password = provider "local"; backend mengisi provider_id
       // pada akun lama yang belum punya (jalur sosial mengirim provider sendiri).
@@ -71,7 +73,7 @@ class ApiAuthRepository implements AuthRepository {
       String password, String kodeLangganan) async {
     final res = await _dio.post('/api/auth/register', data: {
       'nama': nama,
-      'email': email,
+      'email': normalizeEmail(email),
       'noHp': noHp,
       'password': password,
       'kodeLangganan': kodeLangganan,
@@ -88,7 +90,9 @@ class ApiAuthRepository implements AuthRepository {
 
   @override
   Future<void> forgotPassword(String email) async {
-    final res = await _dio.post('/api/auth/forgot-password', data: {'email': email});
+    final res = await _dio.post('/api/auth/forgot-password', data: {
+      'email': normalizeEmail(email),
+    });
     final body = _asMap(res.data);
     if (res.statusCode != 200 || body['status'] != true) {
       throw AuthException(_message(body, 'Gagal mengirim kode OTP'));
@@ -99,7 +103,7 @@ class ApiAuthRepository implements AuthRepository {
   Future<void> resetPasswordWithOtp(
       String email, String otp, String newPassword) async {
     final res = await _dio.post('/api/auth/reset-password', data: {
-      'email': email,
+      'email': normalizeEmail(email),
       'otp': otp,
       'newPassword': newPassword,
     });
@@ -154,12 +158,37 @@ class ApiAuthRepository implements AuthRepository {
 
   @override
   Future<Customer> getProfile() async {
+    final result = await _fetchProfilePayload();
+    if (result == null) {
+      throw AuthException('Gagal mengambil profil');
+    }
+    return result.customer;
+  }
+
+  @override
+  Future<LoginResult?> fetchStoredSession() async {
+    if (_tokenStore.accessToken == null || _tokenStore.accessToken!.isEmpty) {
+      return null;
+    }
+    return _fetchProfilePayload();
+  }
+
+  Future<LoginResult?> _fetchProfilePayload() async {
     final res = await _dio.get('/api/auth/profile');
     final body = _asMap(res.data);
     if (res.statusCode != 200 || body['status'] != true) {
-      throw AuthException(_message(body, 'Gagal mengambil profil'));
+      return null;
     }
-    return _customerFromUser(_asMap(body['data']));
+
+    final user = _asMap(body['data']);
+    final customer = _customerFromUser(user);
+    final tenants = _tenantsFromUser(user);
+
+    return LoginResult(
+      customer: customer,
+      requiresTenantSelection: tenants.length > 1,
+      tenantOptions: tenants,
+    );
   }
 
   // ---------------------------------------------------------------------------

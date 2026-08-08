@@ -6,6 +6,7 @@ import 'package:screen_protector/screen_protector.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/gradients.dart';
+import '../../core/utils/auth_utils.dart';
 import '../../core/widgets/garasin_logo.dart';
 import '../../core/widgets/gradient_button.dart';
 import '../../providers/app_providers.dart';
@@ -64,7 +65,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     try {
       await ref
           .read(sessionProvider.notifier)
-          .login(_idCtrl.text.trim(), _pwCtrl.text);
+          .login(normalizeAuthIdentifier(_idCtrl.text), _pwCtrl.text);
       if (!mounted) return;
       setState(() => _loading = false);
       _goAfterLogin();
@@ -199,6 +200,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           TextFormField(
                             controller: _idCtrl,
                             keyboardType: TextInputType.emailAddress,
+                            textCapitalization: TextCapitalization.none,
+                            autocorrect: false,
                             decoration: _inputDecoration(
                               hint: 'email@contoh.com',
                               icon: Icons.person_outline,

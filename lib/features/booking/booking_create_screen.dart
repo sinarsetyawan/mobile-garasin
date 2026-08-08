@@ -274,23 +274,14 @@ class _BookingCreateScreenState extends ConsumerState<BookingCreateScreen> {
         onTap: _back,
       ),
       headerChild: _StepIndicator(current: _step, total: _stepCount),
-      body: Column(
-        children: [
-          Expanded(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
-              child: _buildStep(),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: GradientButton(
-              label: _step == _stepCount - 1 ? 'Konfirmasi Booking' : 'Lanjut',
-              loading: _submitting,
-              onPressed: _canNext ? _next : null,
-            ),
-          ),
-        ],
+      bottomBar: GradientButton(
+        label: _step == _stepCount - 1 ? 'Konfirmasi Booking' : 'Lanjut',
+        loading: _submitting,
+        onPressed: _canNext ? _next : null,
+      ),
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 250),
+        child: _buildStep(),
       ),
     );
   }

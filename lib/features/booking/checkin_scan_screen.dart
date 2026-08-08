@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -20,7 +21,9 @@ class _CheckinScanScreenState extends State<CheckinScanScreen> {
     detectionSpeed: DetectionSpeed.noDuplicates,
     formats: const [BarcodeFormat.qrCode],
   );
+  final _imagePicker = ImagePicker();
   bool _handled = false;
+  bool _analyzingGallery = false;
 
   @override
   void initState() {
@@ -35,19 +38,69 @@ class _CheckinScanScreenState extends State<CheckinScanScreen> {
     super.dispose();
   }
 
-  void _onDetect(BarcodeCapture capture) {
-    if (_handled) return;
-    final code = capture.barcodes
+  String? _extractCode(BarcodeCapture? capture) {
+    if (capture == null) return null;
+    return capture.barcodes
         .map((b) => b.rawValue)
         .firstWhere((v) => v != null && v.isNotEmpty, orElse: () => null);
-    if (code == null) return;
+  }
+
+  Future<void> _completeWithCode(String code) async {
+    if (_handled || !mounted) return;
     _handled = true;
-    unawaited(_controller.stop());
+    await _controller.stop();
+    if (!mounted) return;
     Navigator.of(context).pop(code);
+  }
+
+  void _onDetect(BarcodeCapture capture) {
+    if (_handled || _analyzingGallery) return;
+    final code = _extractCode(capture);
+    if (code == null) return;
+    unawaited(_completeWithCode(code));
+  }
+
+  void _showSnack(String message, {Color? backgroundColor}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: backgroundColor ?? AppColors.danger,
+      ),
+    );
+  }
+
+  Future<void> _pickFromGallery() async {
+    if (_handled || _analyzingGallery) return;
+
+    try {
+      final image = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 100,
+      );
+      if (image == null || !mounted) return;
+
+      setState(() => _analyzingGallery = true);
+
+      final capture = await _controller.analyzeImage(image.path);
+      final code = _extractCode(capture);
+      if (code != null) {
+        await _completeWithCode(code);
+        return;
+      }
+
+      _showSnack('QR code tidak ditemukan di gambar. Coba foto lain.');
+    } catch (e) {
+      _showSnack('Gagal membaca gambar dari galeri. Periksa izin galeri di pengaturan.');
+    } finally {
+      if (mounted) setState(() => _analyzingGallery = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final galleryBusy = _analyzingGallery;
+
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
@@ -57,8 +110,13 @@ class _CheckinScanScreenState extends State<CheckinScanScreen> {
         title: const Text('Scan QR Check-in'),
         actions: [
           IconButton(
+            tooltip: 'Pilih dari galeri',
+            onPressed: galleryBusy ? null : _pickFromGallery,
+            icon: const Icon(Icons.photo_library_outlined),
+          ),
+          IconButton(
             tooltip: 'Senter',
-            onPressed: () => _controller.toggleTorch(),
+            onPressed: galleryBusy ? null : () => _controller.toggleTorch(),
             icon: const Icon(Icons.flash_on),
           ),
         ],
@@ -73,19 +131,49 @@ class _CheckinScanScreenState extends State<CheckinScanScreen> {
                 _PermissionError(error: error),
           ),
           _ScannerOverlay(),
-          const Positioned(
+          Positioned(
             left: 24,
             right: 24,
             bottom: 48,
-            child: Text(
-              'Arahkan kamera ke QR code yang tersedia di lokasi bengkel.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                shadows: [Shadow(blurRadius: 6, color: Colors.black54)],
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: galleryBusy ? null : _pickFromGallery,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    side: const BorderSide(color: Colors.white70),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
+                  ),
+                  icon: galleryBusy
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.photo_library_outlined, size: 20),
+                  label: Text(
+                    galleryBusy ? 'Membaca QR...' : 'Pilih QR dari galeri',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Arahkan kamera ke QR code di lokasi bengkel, atau pilih gambar QR dari galeri.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    shadows: [Shadow(blurRadius: 6, color: Colors.black54)],
+                  ),
+                ),
+              ],
             ),
           ),
         ],

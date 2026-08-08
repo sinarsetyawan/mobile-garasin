@@ -80,6 +80,7 @@ class MockData {
     status: AntrianStatus.onProgress,
     posisi: 2,
     estimasiMenit: 35,
+    durasiPengerjaanMenit: 340,
   );
 
   static final List<ServiceHistory> serviceHistory = [

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/formatters.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/error_retry.dart';
 import '../../core/widgets/glass_card.dart';
@@ -195,7 +196,10 @@ class _HeroCard extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Perkiraan dipanggil ${antrian.estimasiMenit} menit lagi',
+                  antrian.status == AntrianStatus.onProgress &&
+                          (antrian.durasiPengerjaanMenit ?? 0) > 0
+                      ? 'Estimasi durasi pengerjaan: ${Formatters.durasi(antrian.durasiPengerjaanMenit)}'
+                      : 'Perkiraan dipanggil ${antrian.estimasiMenit} menit lagi',
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.88),
                     fontSize: 12.5,

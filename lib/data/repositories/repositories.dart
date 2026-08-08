@@ -42,6 +42,10 @@ abstract class AuthRepository {
 
   /// Fetches the logged-in customer's profile fresh from `/api/auth/profile`.
   Future<Customer> getProfile();
+
+  /// Rebuilds session state from persisted tokens via `/api/auth/profile`.
+  /// Returns null when no access token is stored or the request fails.
+  Future<LoginResult?> fetchStoredSession();
 }
 
 class MockAuthRepository implements AuthRepository {
@@ -97,6 +101,16 @@ class MockAuthRepository implements AuthRepository {
   Future<Customer> getProfile() async {
     await Future.delayed(_delay);
     return MockData.customer;
+  }
+
+  @override
+  Future<LoginResult?> fetchStoredSession() async {
+    await Future.delayed(_delay);
+    return LoginResult(
+      customer: MockData.customer,
+      requiresTenantSelection: MockData.tenants.length > 1,
+      tenantOptions: MockData.tenants,
+    );
   }
 }
 

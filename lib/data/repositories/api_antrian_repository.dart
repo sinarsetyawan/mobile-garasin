@@ -59,6 +59,7 @@ class ApiAntrianRepository implements AntrianRepository {
       status: _statusFromApi(d['statusAntrian'] as String?),
       posisi: (d['posisi'] as num?)?.toInt() ?? 0,
       estimasiMenit: (d['estimasiMenit'] as num?)?.toInt() ?? 0,
+      durasiPengerjaanMenit: (d['durasiPengerjaanMenit'] as num?)?.toInt(),
       tanggal: DateTime.tryParse((d['tanggal'] as String?) ?? ''),
       nomorLoket: (d['nomorLoket'] as num?)?.toInt(),
     );

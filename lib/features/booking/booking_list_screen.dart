@@ -16,6 +16,7 @@ import '../../core/widgets/status_chip.dart';
 import '../../data/models/models.dart';
 import '../../providers/app_providers.dart';
 import 'checkin_scan_screen.dart';
+import 'widgets/booking_qr_dialog.dart';
 
 class BookingListScreen extends StatelessWidget {
   const BookingListScreen({super.key});
@@ -268,6 +269,16 @@ class _BookingCardState extends ConsumerState<_BookingCard> {
     );
   }
 
+  void _showBookingQr() {
+    final kode = booking.kodeBooking;
+    if (kode == null) return;
+    showBookingQrDialog(
+      context,
+      kodeBooking: kode,
+      subtitle: booking.bengkelNama,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final canCancel = booking.status.canCancel;
@@ -314,6 +325,10 @@ class _BookingCardState extends ConsumerState<_BookingCard> {
                         ),
                       ],
                     ),
+                  ),
+                  BookingQrPreview(
+                    kodeBooking: booking.kodeBooking!,
+                    onTap: _showBookingQr,
                   ),
                 ],
               ),

@@ -81,7 +81,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       return;
     }
 
-    await biometric.saveCredentials(email, password);
+    await biometric.saveCredentialsAfterVerification(email, password);
     if (!mounted) return;
     setState(() {
       _biometric = true;

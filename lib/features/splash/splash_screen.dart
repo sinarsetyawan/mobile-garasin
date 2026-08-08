@@ -38,7 +38,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   Future<void> _navigate() async {
     await Future.delayed(const Duration(milliseconds: 2600));
     if (!mounted) return;
-    final session = ref.read(sessionProvider);
+
+    var session = ref.read(sessionProvider);
+    if (!session.isLoggedIn) {
+      await ref.read(sessionProvider.notifier).tryRestoreSession();
+      if (!mounted) return;
+      session = ref.read(sessionProvider);
+    }
+
     if (!session.isLoggedIn) {
       context.go(Routes.login);
     } else if (!session.hasActiveTenant) {

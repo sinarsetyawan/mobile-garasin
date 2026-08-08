@@ -36,6 +36,8 @@
 	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>Kamera digunakan untuk scan QR check-in di lokasi bengkel.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Galeri digunakan untuk membaca QR code check-in dari foto.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Gunakan Face ID untuk masuk ke Garasin tanpa mengetik password.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

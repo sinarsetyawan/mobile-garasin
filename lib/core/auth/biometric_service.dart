@@ -91,6 +91,11 @@ class BiometricService {
         options: StorageFileInitOptions(authenticationRequired: true),
       );
 
+  Future<BiometricStorageFile> _storageForSetup() => _vault.getStorage(
+        _kVaultKey,
+        options: StorageFileInitOptions(authenticationRequired: false),
+      );
+
   /// Persist the credentials in biometric-protected storage so future logins can
   /// replay them only after a successful biometric check.
   Future<void> saveCredentials(String id, String password) async {
@@ -99,6 +104,15 @@ class BiometricService {
       jsonEncode({'id': id, 'password': password}),
       promptInfo: _promptInfo,
     );
+    await _marker.write(key: _kEnabledMarker, value: '1');
+  }
+
+  /// Saves credentials after [authenticate] already succeeded in Settings, so
+  /// the user is not prompted a second time during enrollment.
+  Future<void> saveCredentialsAfterVerification(
+      String id, String password) async {
+    final store = await _storageForSetup();
+    await store.write(jsonEncode({'id': id, 'password': password}));
     await _marker.write(key: _kEnabledMarker, value: '1');
   }
 
@@ -128,10 +142,16 @@ class BiometricService {
   Future<void> clearCredentials() async {
     await _marker.delete(key: _kEnabledMarker);
     try {
-      final store = await _storage();
+      final store = await _storageForSetup();
       await store.delete();
     } catch (_) {
       // Best-effort: the marker is already gone, so login won't offer biometric.
+    }
+    try {
+      final store = await _storage();
+      await store.delete();
+    } catch (_) {
+      // Best-effort cleanup for legacy auth-bound vault files.
     }
   }
 

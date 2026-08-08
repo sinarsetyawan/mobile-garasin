@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/auth/biometric_service.dart';
 import '../core/network/api_client.dart';
 import '../core/network/fcm_service.dart';
+import '../core/utils/auth_utils.dart';
 import '../core/utils/location_helper.dart';
 import '../data/models/models.dart';
 import '../data/repositories/api_antrian_repository.dart';
@@ -15,6 +16,7 @@ import '../data/repositories/api_feedback_repository.dart';
 import '../data/repositories/api_notification_repository.dart';
 import '../data/repositories/api_promo_repository.dart';
 import '../data/repositories/api_reminder_repository.dart';
+import '../data/repositories/api_vehicle_repository.dart';
 import '../data/repositories/repositories.dart';
 
 // ---------------------------------------------------------------------------
@@ -27,8 +29,9 @@ final authRepositoryProvider = Provider<AuthRepository>(
     ref.watch(tokenStoreProvider),
   ),
 );
-final vehicleRepositoryProvider =
-    Provider<VehicleRepository>((ref) => MockVehicleRepository());
+final vehicleRepositoryProvider = Provider<VehicleRepository>(
+  (ref) => ApiVehicleRepository(ref.watch(dioProvider)),
+);
 final bookingRepositoryProvider =
     Provider<BookingRepository>((ref) => ApiBookingRepository(ref.watch(dioProvider)));
 final antrianRepositoryProvider =
@@ -125,13 +128,63 @@ class SessionNotifier extends Notifier<SessionState> {
     state = state.copyWith(activeTenant: active);
   }
 
+  /// Rebuilds in-memory session from persisted JWT on cold start.
+  /// Returns true when the user is logged in again (with or without tenant).
+  Future<bool> tryRestoreSession() async {
+    final tokenStore = ref.read(tokenStoreProvider);
+    if (tokenStore.accessToken == null || tokenStore.accessToken!.isEmpty) {
+      return false;
+    }
+
+    try {
+      final result = await _authRepo.fetchStoredSession();
+      if (result == null) return false;
+
+      final tenants = result.tenantOptions;
+      Tenant? activeTenant;
+
+      if (tenants.length == 1) {
+        activeTenant = await _authRepo.selectTenant(tenants.first.id);
+        tokenStore.setLastTenantId(activeTenant.id);
+      } else if (tenants.length > 1) {
+        final jwtTenantId =
+            perusahaanIdFromAccessToken(tokenStore.accessToken);
+        final rememberedId = jwtTenantId ?? tokenStore.lastTenantId;
+        final remembered = rememberedId == null
+            ? null
+            : tenants.where((t) => t.id == rememberedId).firstOrNull;
+
+        if (remembered != null) {
+          if (jwtTenantId == null) {
+            activeTenant = await _authRepo.selectTenant(remembered.id);
+          } else {
+            activeTenant = remembered;
+          }
+          tokenStore.setLastTenantId(activeTenant.id);
+        }
+      }
+
+      state = state.copyWith(
+        customer: result.customer,
+        tenants: tenants,
+        activeTenant: activeTenant,
+      );
+
+      final fcm = ref.read(fcmServiceProvider);
+      unawaited(fcm.initListeners());
+      unawaited(fcm.registerToken());
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> logout() async {
     // Hapus device token di backend dulu (DELETE butuh JWT yang masih aktif).
     await ref.read(fcmServiceProvider).clearToken();
     await _authRepo.logout();
-    // Logout eksplisit menghapus kredensial biometrik tersimpan supaya password
-    // yang tersimpan di perangkat tidak bisa dipakai orang lain untuk login ulang.
-    await ref.read(biometricServiceProvider).clearCredentials();
+    // Kredensial biometrik sengaja dibiarkan (sama seperti expireSession) agar
+    // user bisa login ulang lewat sidik jari / Face ID; vault tetap terproteksi OS.
     state = const SessionState();
   }
 
@@ -154,8 +207,10 @@ final sessionProvider =
 // Async data providers (read by screens)
 // ---------------------------------------------------------------------------
 
-final vehiclesProvider = FutureProvider<List<Vehicle>>(
-    (ref) => ref.watch(vehicleRepositoryProvider).list());
+final vehiclesProvider = FutureProvider<List<Vehicle>>((ref) {
+  ref.watch(sessionProvider.select((s) => s.activeTenant?.id));
+  return ref.watch(vehicleRepositoryProvider).list();
+});
 
 /// Fresh profile of the logged-in customer (incl. status, createdAt,
 /// lastLoginAt) fetched from `/api/auth/profile`. Refetched on account switch.
