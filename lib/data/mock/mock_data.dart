@@ -78,9 +78,11 @@ class MockData {
     nomorAntrian: 'A-007',
     tenantNama: 'Garasin Motor Semarang',
     status: AntrianStatus.onProgress,
-    posisi: 2,
-    estimasiMenit: 35,
+    posisi: 0,
+    estimasiMenit: 40,
     durasiPengerjaanMenit: 340,
+    durasiLayananMenit: 340,
+    perkiraanSelesai: DateTime(2026, 6, 11, 11, 30),
   );
 
   static final List<ServiceHistory> serviceHistory = [

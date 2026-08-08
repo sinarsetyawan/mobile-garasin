@@ -190,24 +190,26 @@ class _HeroCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Icon(Icons.schedule_rounded, size: 15, color: white70),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  antrian.status == AntrianStatus.onProgress &&
-                          (antrian.durasiPengerjaanMenit ?? 0) > 0
-                      ? 'Estimasi durasi pengerjaan: ${Formatters.durasi(antrian.durasiPengerjaanMenit)}'
-                      : 'Perkiraan dipanggil ${antrian.estimasiMenit} menit lagi',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.88),
-                    fontSize: 12.5,
+          if (antrian.status != AntrianStatus.calling) ...[
+            for (final line in _estimationLines(antrian)) ...[
+              Row(
+                children: [
+                  Icon(Icons.schedule_rounded, size: 15, color: white70),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      line,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.88),
+                        fontSize: 12.5,
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
+              const SizedBox(height: 6),
             ],
-          ),
+          ],
           if (antrian.status == AntrianStatus.calling &&
               antrian.nomorLoket != null) ...[
             const SizedBox(height: 14),
@@ -241,6 +243,43 @@ class _HeroCard extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+List<String> _estimationLines(Antrian antrian) {
+  switch (antrian.status) {
+    case AntrianStatus.onProgress:
+      if (antrian.perkiraanSelesai != null) {
+        return [
+          'Perkiraan selesai sekitar ${Formatters.time(antrian.perkiraanSelesai!)}',
+        ];
+      }
+      if ((antrian.estimasiMenit) > 0) {
+        return [
+          'Perkiraan selesai sekitar ${Formatters.durasi(antrian.estimasiMenit)} lagi',
+        ];
+      }
+      return const [];
+    case AntrianStatus.waiting:
+      final lines = <String>[];
+      if (antrian.perkiraanDipanggil != null) {
+        lines.add(
+          'Perkiraan dipanggil sekitar ${Formatters.time(antrian.perkiraanDipanggil!)}',
+        );
+      } else if (antrian.estimasiMenit > 0) {
+        lines.add('Perkiraan dipanggil ${antrian.estimasiMenit} menit lagi');
+      }
+      if (antrian.disarankanDatang != null) {
+        lines.add(
+          'Disarankan datang ${Formatters.time(antrian.disarankanDatang!)}',
+        );
+      }
+      return lines;
+    default:
+      if (antrian.estimasiMenit > 0) {
+        return ['Perkiraan dipanggil ${antrian.estimasiMenit} menit lagi'];
+      }
+      return const [];
   }
 }
 

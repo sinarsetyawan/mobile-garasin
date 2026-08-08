@@ -499,6 +499,10 @@ class Antrian {
   final int posisi; // antrian di depan
   final int estimasiMenit;
   final int? durasiPengerjaanMenit;
+  final int? durasiLayananMenit;
+  final DateTime? perkiraanDipanggil;
+  final DateTime? perkiraanSelesai;
+  final DateTime? disarankanDatang;
   final DateTime? tanggal;
   final int? nomorLoket; // diisi saat status CALLING
 
@@ -510,6 +514,10 @@ class Antrian {
     required this.posisi,
     required this.estimasiMenit,
     this.durasiPengerjaanMenit,
+    this.durasiLayananMenit,
+    this.perkiraanDipanggil,
+    this.perkiraanSelesai,
+    this.disarankanDatang,
     this.tanggal,
     this.nomorLoket,
   });

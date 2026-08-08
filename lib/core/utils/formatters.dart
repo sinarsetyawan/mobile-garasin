@@ -24,8 +24,9 @@ class Formatters {
   static String dateFull(DateTime date) =>
       DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(date);
 
-  /// e.g. "09:30".
-  static String time(DateTime date) => DateFormat('HH:mm').format(date);
+  /// e.g. "09:30" — always shown in device local time.
+  static String time(DateTime date) =>
+      DateFormat('HH:mm').format(date.toLocal());
 
   /// e.g. "11 Jun 2026 • 09:30".
   static String dateTime(DateTime date) =>

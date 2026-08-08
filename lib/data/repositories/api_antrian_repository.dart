@@ -60,7 +60,11 @@ class ApiAntrianRepository implements AntrianRepository {
       posisi: (d['posisi'] as num?)?.toInt() ?? 0,
       estimasiMenit: (d['estimasiMenit'] as num?)?.toInt() ?? 0,
       durasiPengerjaanMenit: (d['durasiPengerjaanMenit'] as num?)?.toInt(),
-      tanggal: DateTime.tryParse((d['tanggal'] as String?) ?? ''),
+      durasiLayananMenit: (d['durasiLayananMenit'] as num?)?.toInt(),
+      perkiraanDipanggil: _parseDateTime(d['perkiraanDipanggil'] as String?),
+      perkiraanSelesai: _parseDateTime(d['perkiraanSelesai'] as String?),
+      disarankanDatang: _parseDateTime(d['disarankanDatang'] as String?),
+      tanggal: _parseDateTime(d['tanggal'] as String?),
       nomorLoket: (d['nomorLoket'] as num?)?.toInt(),
     );
   }
@@ -81,5 +85,13 @@ class ApiAntrianRepository implements AntrianRepository {
   String _message(Map<String, dynamic> body, String fallback) {
     final m = body['message'];
     return (m is String && m.isNotEmpty) ? m : fallback;
+  }
+
+  /// Parses RFC3339 from API and normalizes to local wall-clock time.
+  DateTime? _parseDateTime(String? raw) {
+    if (raw == null || raw.isEmpty) return null;
+    final parsed = DateTime.tryParse(raw);
+    if (parsed == null) return null;
+    return parsed.toLocal();
   }
 }
