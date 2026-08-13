@@ -28,10 +28,17 @@ class _HistoryPenjualanScreenState
   String _query = '';
   DateTimeRange? _range;
 
+  HistoryFilter get _filterParams =>
+      (q: _query, start: _range?.start, end: _range?.end);
+
+  Future<void> _onRefresh() async {
+    ref.invalidate(saleHistoryProvider(_filterParams));
+    await ref.read(saleHistoryProvider(_filterParams).future);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final sales = ref.watch(saleHistoryProvider(
-        (q: _query, start: _range?.start, end: _range?.end)));
+    final sales = ref.watch(saleHistoryProvider(_filterParams));
     return GradientScaffold(
       title: 'Riwayat Pembelian',
       body: Column(
@@ -51,18 +58,38 @@ class _HistoryPenjualanScreenState
               ),
               data: (list) {
                 if (list.isEmpty) {
-                  return const EmptyState(
-                    title: 'Belum Ada Riwayat Pembelian',
-                    message:
-                        'Transaksi pembelian sparepart Anda akan muncul di sini.',
-                    icon: Icons.receipt_long_outlined,
+                  return RefreshIndicator(
+                    onRefresh: _onRefresh,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        return ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.all(16),
+                          children: [
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                  minHeight: constraints.maxHeight),
+                              child: const EmptyState(
+                                title: 'Belum Ada Riwayat Pembelian',
+                                message:
+                                    'Transaksi pembelian sparepart Anda akan muncul di sini.',
+                                icon: Icons.receipt_long_outlined,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   );
                 }
-                return ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: list.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 14),
-                  itemBuilder: (_, i) => _SaleCard(sale: list[i]),
+                return RefreshIndicator(
+                  onRefresh: _onRefresh,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: list.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 14),
+                    itemBuilder: (_, i) => _SaleCard(sale: list[i]),
+                  ),
                 );
               },
             ),

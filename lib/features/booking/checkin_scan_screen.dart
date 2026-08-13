@@ -142,7 +142,7 @@ class _CheckinScanScreenState extends State<CheckinScanScreen> {
           Positioned(
             left: 24,
             right: 24,
-            bottom: 48,
+            bottom: 48 + MediaQuery.of(context).padding.bottom,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

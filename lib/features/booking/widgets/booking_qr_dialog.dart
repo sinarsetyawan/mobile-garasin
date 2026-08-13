@@ -109,7 +109,10 @@ class BookingQrPreview extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+        border: Border.all(
+          color: AppColors.primary.withValues(alpha: 0.45),
+          width: 1,
+        ),
       ),
       child: QrImageView(
         data: kodeBooking,

@@ -29,10 +29,17 @@ class _HistoryServiceScreenState extends ConsumerState<HistoryServiceScreen> {
   DateTimeRange? _range;
   static const _filters = ['Semua', 'Selesai', 'Dibatalkan'];
 
+  HistoryFilter get _filterParams =>
+      (q: _query, start: _range?.start, end: _range?.end);
+
+  Future<void> _onRefresh() async {
+    ref.invalidate(serviceHistoryProvider(_filterParams));
+    await ref.read(serviceHistoryProvider(_filterParams).future);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final history = ref.watch(serviceHistoryProvider(
-        (q: _query, start: _range?.start, end: _range?.end)));
+    final history = ref.watch(serviceHistoryProvider(_filterParams));
     return GradientScaffold(
       title: 'Riwayat Service',
       body: Column(
@@ -62,18 +69,44 @@ class _HistoryServiceScreenState extends ConsumerState<HistoryServiceScreen> {
                         .where((h) => h.status.label == _filter)
                         .toList();
                 if (filtered.isEmpty) {
-                  return const EmptyState(
-                    title: 'Belum Ada Riwayat Service',
-                    message: 'Riwayat servis kendaraan Anda akan muncul di sini.',
-                    icon: Icons.history,
+                  final filteredByStatus =
+                      list.isNotEmpty && _filter != 'Semua';
+                  return RefreshIndicator(
+                    onRefresh: _onRefresh,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        return ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.all(16),
+                          children: [
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                  minHeight: constraints.maxHeight),
+                              child: EmptyState(
+                                title: filteredByStatus
+                                    ? 'Tidak Ada Riwayat'
+                                    : 'Belum Ada Riwayat Service',
+                                message: filteredByStatus
+                                    ? 'Tidak ada riwayat untuk filter ini.'
+                                    : 'Riwayat servis kendaraan Anda akan muncul di sini.',
+                                icon: Icons.history,
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   );
                 }
-                return ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: filtered.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 14),
-                  itemBuilder: (_, i) =>
-                      _ServiceCard(history: filtered[i]),
+                return RefreshIndicator(
+                  onRefresh: _onRefresh,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: filtered.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 14),
+                    itemBuilder: (_, i) =>
+                        _ServiceCard(history: filtered[i]),
+                  ),
                 );
               },
             ),

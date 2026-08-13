@@ -103,15 +103,13 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   Widget build(BuildContext context) {
     return GradientScaffold(
       title: 'Lupa Password',
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: switch (_step) {
-            _Step.email => _emailForm(),
-            _Step.otpReset => _otpResetForm(),
-            _Step.success => _success(),
-          },
-        ),
+      body: Padding(
+        padding: const EdgeInsets.all(24),
+        child: switch (_step) {
+          _Step.email => _emailForm(),
+          _Step.otpReset => _otpResetForm(),
+          _Step.success => _success(),
+        },
       ),
     );
   }

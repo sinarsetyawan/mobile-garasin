@@ -102,7 +102,9 @@ class GradientScaffold extends StatelessWidget {
                 borderRadius:
                     BorderRadius.vertical(top: Radius.circular(sheetRadius)),
               ),
-              child: content,
+              child: bottomBar == null
+                  ? SafeArea(top: false, child: content)
+                  : content,
             ),
           ),
         ],

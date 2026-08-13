@@ -77,19 +77,44 @@ class _MyTenantTab extends ConsumerWidget {
         onRetry: () => ref.invalidate(bengkelProvider),
       ),
       data: (list) {
+        Future<void> onRefresh() async {
+          ref.invalidate(bengkelProvider);
+          await ref.read(bengkelProvider.future);
+        }
+
         if (list.isEmpty) {
-          return const EmptyState(
-            title: 'Belum Ada Cabang',
-            message: 'Cabang untuk tenant aktif belum tersedia.',
-            icon: Icons.store_mall_directory,
+          return RefreshIndicator(
+            onRefresh: onRefresh,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 110),
+                  children: [
+                    ConstrainedBox(
+                      constraints:
+                          BoxConstraints(minHeight: constraints.maxHeight),
+                      child: const EmptyState(
+                        title: 'Belum Ada Cabang',
+                        message: 'Cabang untuk tenant aktif belum tersedia.',
+                        icon: Icons.store_mall_directory,
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
           );
         }
-        return ListView.separated(
-          // Bawah dilebihkan agar kartu terakhir tidak tertutup bottom nav.
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 110),
-          itemCount: list.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 14),
-          itemBuilder: (_, i) => _CabangCard(cabang: list[i]),
+        return RefreshIndicator(
+          onRefresh: onRefresh,
+          child: ListView.separated(
+            // Bawah dilebihkan agar kartu terakhir tidak tertutup bottom nav.
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 110),
+            itemCount: list.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 14),
+            itemBuilder: (_, i) => _CabangCard(cabang: list[i]),
+          ),
         );
       },
     );
@@ -116,23 +141,32 @@ class _NearbyTab extends ConsumerWidget {
         if (list.isEmpty) {
           return RefreshIndicator(
             onRefresh: () => ref.read(nearbyBengkelProvider.notifier).refresh(),
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 110),
-              children: const [
-                EmptyState(
-                  title: 'Belum Ada Cabang di Sekitar',
-                  message:
-                      'Belum ada cabang dengan lokasi terdaftar di sekitar Anda.',
-                  icon: Icons.location_off_outlined,
-                ),
-              ],
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 110),
+                  children: [
+                    ConstrainedBox(
+                      constraints:
+                          BoxConstraints(minHeight: constraints.maxHeight),
+                      child: const EmptyState(
+                        title: 'Belum Ada Cabang di Sekitar',
+                        message:
+                            'Belum ada cabang dengan lokasi terdaftar di sekitar Anda.',
+                        icon: Icons.location_off_outlined,
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           );
         }
         return RefreshIndicator(
           onRefresh: () => ref.read(nearbyBengkelProvider.notifier).refresh(),
           child: ListView.separated(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 110),
             itemCount: list.length,
             separatorBuilder: (_, _) => const SizedBox(height: 14),

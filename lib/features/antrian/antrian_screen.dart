@@ -52,26 +52,40 @@ class AntrianScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(antrianProvider),
         ),
         data: (a) {
+          Future<void> onRefresh() async {
+            ref.invalidate(antrianProvider);
+            await ref.read(antrianProvider.future);
+          }
+
           if (a == null) {
             return RefreshIndicator(
-              onRefresh: () async => ref.invalidate(antrianProvider),
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 22, 16, 110),
-                children: const [
-                  EmptyState(
-                    title: 'Belum Ada Antrian',
-                    message:
-                        'Antrian aktif akan muncul saat Anda check-in di bengkel.',
-                    icon: Icons.confirmation_num_outlined,
-                  ),
-                ],
+              onRefresh: onRefresh,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 22, 16, 110),
+                    children: [
+                      ConstrainedBox(
+                        constraints:
+                            BoxConstraints(minHeight: constraints.maxHeight),
+                        child: const EmptyState(
+                          title: 'Belum Ada Antrian',
+                          message:
+                              'Antrian aktif akan muncul saat Anda check-in di bengkel.',
+                          icon: Icons.confirmation_num_outlined,
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             );
           }
           return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(antrianProvider),
+            onRefresh: onRefresh,
             child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 22, 16, 110),
               children: [
                 Text(

@@ -50,12 +50,17 @@ class BookingListScreen extends StatelessWidget {
             ],
           ),
         ),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: () => context.push(Routes.bookingCreate),
-          backgroundColor: AppColors.primary,
-          icon: const Icon(Icons.add, color: Colors.white),
-          label: const Text('Booking Baru',
-              style: TextStyle(color: Colors.white)),
+        floatingActionButton: Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).padding.bottom,
+          ),
+          child: FloatingActionButton.extended(
+            onPressed: () => context.push(Routes.bookingCreate),
+            backgroundColor: AppColors.primary,
+            icon: const Icon(Icons.add, color: Colors.white),
+            label: const Text('Booking Baru',
+                style: TextStyle(color: Colors.white)),
+          ),
         ),
         body: const TabBarView(
           children: [
@@ -285,180 +290,354 @@ class _BookingCardState extends ConsumerState<_BookingCard> {
     final canCancel = booking.status.canCancel;
     final canCheckin = booking.status.canCheckin && booking.kodeCabang != null;
     return GlassCard(
+      borderRadius: 16,
+      padding: EdgeInsets.zero,
+      border: Border.all(color: AppColors.border, width: 1),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (booking.kodeBooking != null) ...[
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppColors.primary.withValues(alpha: 0.18),
-                ),
-              ),
+          if (booking.kodeBooking != null)
+            _BookingTicketHeader(
+              kodeBooking: booking.kodeBooking!,
+              onQrTap: _showBookingQr,
+            ),
+          _BookingBranchBlock(booking: booking),
+          _BookingDetailsSection(booking: booking),
+          if (canCheckin || canCancel)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  const Icon(Icons.confirmation_number_outlined,
-                      size: 18, color: AppColors.primary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Kode Booking',
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 11.5,
-                          ),
-                        ),
-                        Text(
-                          booking.kodeBooking!,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 16,
-                            letterSpacing: 0.4,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      ],
+                  if (canCancel)
+                    TextButton(
+                      onPressed: _busy ? null : _confirmCancel,
+                      style: TextButton.styleFrom(
+                          foregroundColor: AppColors.danger),
+                      child: const Text('Batalkan'),
                     ),
-                  ),
-                  BookingQrPreview(
-                    kodeBooking: booking.kodeBooking!,
-                    onTap: _showBookingQr,
-                  ),
+                  if (canCheckin) ...[
+                    const SizedBox(width: 4),
+                    FilledButton.icon(
+                      onPressed: _busy ? null : _checkIn,
+                      icon: _busy
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: Colors.white),
+                            )
+                          : const Icon(Icons.qr_code_scanner, size: 18),
+                      label: const Text('Check-in'),
+                      style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.primary),
+                    ),
+                  ],
                 ],
               ),
             ),
-            const SizedBox(height: 12),
-          ],
-          if (booking.namaPerusahaan != null) ...[
-            Text(booking.namaPerusahaan!,
-                style: const TextStyle(
-                    color: AppColors.primary,
+        ],
+      ),
+    );
+  }
+}
+
+class _BookingTicketHeader extends StatelessWidget {
+  const _BookingTicketHeader({
+    required this.kodeBooking,
+    required this.onQrTap,
+  });
+
+  final String kodeBooking;
+  final VoidCallback onQrTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: AppColors.primary.withValues(alpha: 0.08),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+        border: Border(
+          bottom: BorderSide(
+            color: AppColors.primary.withValues(alpha: 0.35),
+            width: 1,
+          ),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          const Icon(Icons.confirmation_number_outlined,
+              size: 22, color: AppColors.primary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Kode Booking',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
                     fontSize: 11.5,
-                    fontWeight: FontWeight.w600)),
-            const SizedBox(height: 2),
-          ],
-          Row(
+                  ),
+                ),
+                Text(
+                  kodeBooking,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 17,
+                    letterSpacing: 0.4,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          BookingQrPreview(
+            kodeBooking: kodeBooking,
+            size: 56,
+            onTap: onQrTap,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BookingBranchBlock extends StatelessWidget {
+  const _BookingBranchBlock({required this.booking});
+
+  final Booking booking;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
-                child: Text(
-                  booking.bengkelNama,
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w700, fontSize: 15),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (booking.namaPerusahaan != null) ...[
+                      Text(
+                        booking.namaPerusahaan!,
+                        style: const TextStyle(
+                          color: AppColors.primary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                    ],
+                    Text(
+                      booking.bengkelNama,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 18,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    if (booking.bengkelAlamat != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        booking.bengkelAlamat!,
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 11.5,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
+              const SizedBox(width: 8),
               StatusChip(
                 label: booking.status.label,
                 color: booking.status.color,
               ),
             ],
           ),
-          if (booking.bengkelAlamat != null) ...[
-            const SizedBox(height: 4),
-            Text(booking.bengkelAlamat!,
-                style: const TextStyle(
-                    color: AppColors.textSecondary, fontSize: 12.5)),
-          ],
-          const Divider(height: 22),
-          if (booking.kodeCabang != null) ...[
-            _row(Icons.store_mall_directory_outlined,
-                'Kode Cabang: ${booking.kodeCabang}'),
-            const SizedBox(height: 8),
-          ],
-          _row(Icons.schedule, 'Booking: ${Formatters.date(booking.tanggal)}'),
-          const SizedBox(height: 8),
-          _row(Icons.tune, 'Channel: ${booking.channelLabel}'),
-          if (booking.layananItems.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            _row(
-              Icons.build_outlined,
-              booking.layananItems
-                  .map((l) {
-                    final parts = <String>[
-                      l.namaLayanan,
-                      if (l.kodeLayanan.isNotEmpty) '(${l.kodeLayanan})',
-                      if (l.durasi != null) Formatters.durasi(l.durasi),
-                      Formatters.rupiah(l.hargaLayanan),
-                    ];
-                    return parts.join(' • ');
-                  })
-                  .join('\n'),
-            ),
-            if (booking.estimasiPengerjaanMenit > 0) ...[
-              const SizedBox(height: 8),
-              _row(
-                Icons.timer_outlined,
-                'Estimasi pengerjaan: ${Formatters.durasi(booking.estimasiPengerjaanMenit)}',
-              ),
-            ],
-          ],
-          if (booking.keluhan != null) ...[
-            const SizedBox(height: 8),
-            _row(Icons.report_problem_outlined, 'Keluhan: ${booking.keluhan}'),
-          ],
-          if (booking.createdAt != null) ...[
-            const SizedBox(height: 8),
-            _row(Icons.event_available,
-                'Dibuat: ${Formatters.dateTime(booking.createdAt!)}'),
-          ],
-          if (booking.nomorAntrian != null) ...[
-            const SizedBox(height: 8),
-            _row(Icons.confirmation_num_outlined,
-                'No. Antrian ${booking.nomorAntrian}'),
-          ],
-          if (canCheckin || canCancel) ...[
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                if (canCancel)
-                  TextButton(
-                    onPressed: _busy ? null : _confirmCancel,
-                    style: TextButton.styleFrom(
-                        foregroundColor: AppColors.danger),
-                    child: const Text('Batalkan'),
-                  ),
-                if (canCheckin) ...[
-                  const SizedBox(width: 4),
-                  FilledButton.icon(
-                    onPressed: _busy ? null : _checkIn,
-                    icon: _busy
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white),
-                          )
-                        : const Icon(Icons.qr_code_scanner, size: 18),
-                    label: const Text('Check-in'),
-                    style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.primary),
-                  ),
-                ],
-              ],
-            ),
-          ],
-        ],
-      ),
+        ),
+        const Divider(height: 1, thickness: 1, color: AppColors.border),
+      ],
     );
   }
+}
 
-  Widget _row(IconData icon, String text) => Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 16, color: AppColors.textSecondary),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(text,
-                style: const TextStyle(
-                    fontSize: 13, color: AppColors.textPrimary)),
-          ),
-        ],
+class _BookingDetailsSection extends StatelessWidget {
+  const _BookingDetailsSection({required this.booking});
+
+  final Booking booking;
+
+  List<Widget> _buildRows() {
+    final rows = <_BookingDetailRow>[];
+
+    if (booking.kodeCabang != null) {
+      rows.add(_BookingDetailRow(
+        icon: Icons.store_mall_directory_outlined,
+        label: 'Kode Cabang',
+        value: booking.kodeCabang!,
+      ));
+    }
+
+    rows.add(_BookingDetailRow(
+      icon: Icons.schedule,
+      label: 'Booking',
+      value: Formatters.date(booking.tanggal),
+    ));
+
+    rows.add(_BookingDetailRow(
+      icon: Icons.tune,
+      label: 'Channel',
+      value: booking.channelLabel,
+    ));
+
+    for (final l in booking.layananItems) {
+      final parts = <String>[
+        if (l.kodeLayanan.isNotEmpty) '(${l.kodeLayanan})',
+        if (l.durasi != null) Formatters.durasi(l.durasi),
+        Formatters.rupiah(l.hargaLayanan),
+      ];
+      rows.add(_BookingDetailRow(
+        icon: Icons.build_outlined,
+        label: l.namaLayanan,
+        value: parts.join(' • '),
+      ));
+    }
+
+    if (booking.estimasiPengerjaanMenit > 0) {
+      rows.add(_BookingDetailRow(
+        icon: Icons.timer_outlined,
+        label: 'Estimasi pengerjaan',
+        value: Formatters.durasi(booking.estimasiPengerjaanMenit),
+      ));
+    }
+
+    if (booking.createdAt != null) {
+      rows.add(_BookingDetailRow(
+        icon: Icons.event_available,
+        label: 'Dibuat',
+        value: Formatters.dateTime(booking.createdAt!),
+      ));
+    }
+
+    if (booking.keluhan != null) {
+      rows.add(_BookingDetailRow(
+        icon: Icons.report_problem_outlined,
+        label: 'Keluhan',
+        value: booking.keluhan!,
+      ));
+    }
+
+    if (booking.nomorAntrian != null) {
+      rows.add(_BookingDetailRow(
+        icon: Icons.confirmation_num_outlined,
+        label: 'No. Antrian',
+        value: booking.nomorAntrian!,
+      ));
+    }
+
+    return rows
+        .asMap()
+        .entries
+        .map((e) => e.value.copyWith(showDivider: e.key < rows.length - 1))
+        .toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = _buildRows();
+    if (rows.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      child: Column(children: rows),
+    );
+  }
+}
+
+class _BookingDetailRow extends StatelessWidget {
+  const _BookingDetailRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.showDivider = true,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final bool showDivider;
+
+  _BookingDetailRow copyWith({bool? showDivider}) => _BookingDetailRow(
+        icon: icon,
+        label: label,
+        value: value,
+        showDivider: showDivider ?? this.showDivider,
       );
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.28),
+                    width: 1,
+                  ),
+                ),
+                child: Icon(icon, size: 16, color: AppColors.primary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    style: const TextStyle(fontSize: 13, height: 1.4),
+                    children: [
+                      TextSpan(
+                        text: label,
+                        style: const TextStyle(color: AppColors.textSecondary),
+                      ),
+                      const TextSpan(
+                        text: ' : ',
+                        style: TextStyle(color: AppColors.textSecondary),
+                      ),
+                      TextSpan(
+                        text: value,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (showDivider)
+          const Divider(height: 1, thickness: 1, color: AppColors.border),
+      ],
+    );
+  }
 }
