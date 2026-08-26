@@ -99,6 +99,12 @@ class _MembershipCard extends StatelessWidget {
                   ],
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
               StatusChip(
                 label: tenant.active ? 'Member Aktif' : 'Nonaktif',
                 color: tenant.active ? AppColors.success : AppColors.textMuted,

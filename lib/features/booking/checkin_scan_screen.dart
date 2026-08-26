@@ -138,51 +138,67 @@ class _CheckinScanScreenState extends State<CheckinScanScreen> {
             errorBuilder: (context, error) =>
                 _PermissionError(error: error),
           ),
-          _ScannerOverlay(),
-          Positioned(
-            left: 24,
-            right: 24,
-            bottom: 48 + MediaQuery.of(context).padding.bottom,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: galleryBusy ? null : _pickFromGallery,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Colors.white70),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 12,
+          // Column, bukan Positioned dengan bottom offset tetap — supaya kotak
+          // scan (di area Expanded) selalu centered di ruang YANG TERSISA di
+          // atas kontrol bawah, tidak pernah bertumpukan walau teks instruksi
+          // wrap lebih panjang atau layar lebih pendek.
+          Column(
+            children: [
+              Expanded(child: _ScannerOverlay()),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  24,
+                  16,
+                  24,
+                  48 + MediaQuery.of(context).padding.bottom,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: galleryBusy ? null : _pickFromGallery,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(color: Colors.white70),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 12,
+                        ),
+                      ),
+                      icon: galleryBusy
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.photo_library_outlined,
+                              size: 20),
+                      label: Text(
+                        galleryBusy
+                            ? 'Membaca QR...'
+                            : 'Pilih QR dari galeri',
+                      ),
                     ),
-                  ),
-                  icon: galleryBusy
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(Icons.photo_library_outlined, size: 20),
-                  label: Text(
-                    galleryBusy ? 'Membaca QR...' : 'Pilih QR dari galeri',
-                  ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Arahkan kamera ke QR code di lokasi bengkel, atau pilih gambar QR dari galeri.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        shadows: [
+                          Shadow(blurRadius: 6, color: Colors.black54)
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Arahkan kamera ke QR code di lokasi bengkel, atau pilih gambar QR dari galeri.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    shadows: [Shadow(blurRadius: 6, color: Colors.black54)],
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ],
       ),

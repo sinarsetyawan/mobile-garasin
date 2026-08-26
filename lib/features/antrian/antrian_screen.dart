@@ -371,9 +371,15 @@ class _StageCard extends StatelessWidget {
               ),
             ),
           ),
-          Text(
-            trailing,
-            style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+          Flexible(
+            child: Text(
+              trailing,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.end,
+              style:
+                  const TextStyle(fontSize: 13, color: AppColors.textMuted),
+            ),
           ),
         ],
       ),

@@ -241,17 +241,23 @@ class _JadwalSection extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(j.namaHari,
-                        style: const TextStyle(
-                            fontSize: 13.5, color: AppColors.textSecondary)),
+                    Expanded(
+                      child: Text(j.namaHari,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 13.5,
+                              color: AppColors.textSecondary)),
+                    ),
+                    const SizedBox(width: 8),
                     Text(j.jamRange,
                         style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w600,
-                          color:
-                              j.isLibur ? AppColors.danger : AppColors.textPrimary,
+                          color: j.isLibur
+                              ? AppColors.danger
+                              : AppColors.textPrimary,
                         )),
                   ],
                 ),

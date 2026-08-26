@@ -66,36 +66,42 @@ class _TransactionHeaderCard extends StatelessWidget {
     return GlassCard(
       borderRadius: 16,
       padding: const EdgeInsets.all(16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(Icons.receipt_long_outlined,
-                color: Colors.white, size: 22),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              history.kodeTransaksi,
-              maxLines: 2,
-              style: const TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 15,
-                height: 1.35,
-                color: AppColors.textPrimary,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.receipt_long_outlined,
+                    color: Colors.white, size: 22),
               ),
-            ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  history.kodeTransaksi,
+                  maxLines: 2,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                    height: 1.35,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisSize: MainAxisSize.min,
+          const SizedBox(height: 10),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 6,
+            runSpacing: 6,
             children: [
               StatusChip(
                 label: statusLabel,
@@ -103,15 +109,13 @@ class _TransactionHeaderCard extends StatelessWidget {
                 icon: _successIcon(statusLabel),
                 dense: true,
               ),
-              if (history.statusPembayaran.isNotEmpty) ...[
-                const SizedBox(height: 6),
+              if (history.statusPembayaran.isNotEmpty)
                 StatusChip(
                   label: payLabel,
                   color: paymentStatusColor(history.statusPembayaran),
                   icon: _successIcon(payLabel),
                   dense: true,
                 ),
-              ],
             ],
           ),
         ],
@@ -516,15 +520,20 @@ class _AmountRowText extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 13,
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 13,
+              ),
             ),
           ),
+          const SizedBox(width: 8),
           Text(
             value,
             style: const TextStyle(

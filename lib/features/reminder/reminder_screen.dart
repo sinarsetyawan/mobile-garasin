@@ -159,6 +159,12 @@ class _ReminderCardState extends ConsumerState<_ReminderCard> {
                   ],
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
               StatusChip(label: reminder.severity.label, color: color, icon: icon),
             ],
           ),
@@ -258,16 +264,24 @@ class _ReminderCardState extends ConsumerState<_ReminderCard> {
   }
 
   Widget _row(IconData icon, String label, String value) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, size: 16, color: AppColors.textSecondary),
           const SizedBox(width: 8),
           Text(label,
               style: const TextStyle(
                   color: AppColors.textSecondary, fontSize: 13)),
-          const Spacer(),
-          Text(value,
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                  fontWeight: FontWeight.w600, fontSize: 13.5)),
+                  fontWeight: FontWeight.w600, fontSize: 13.5),
+            ),
+          ),
         ],
       );
 }

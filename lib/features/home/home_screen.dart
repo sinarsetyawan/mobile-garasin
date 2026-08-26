@@ -193,11 +193,11 @@ class _PromoBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 104,
+      height: 140,
       child: promos.when(
         loading: () => const Padding(
           padding: EdgeInsets.symmetric(horizontal: 20),
-          child: SkeletonShimmer(child: Skeleton(height: 104, radius: 18)),
+          child: SkeletonShimmer(child: Skeleton(height: 140, radius: 18)),
         ),
         error: (_, _) => const SizedBox.shrink(),
         data: (all) {

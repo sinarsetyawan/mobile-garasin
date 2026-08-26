@@ -66,6 +66,20 @@ class _GarasinAppState extends ConsumerState<GarasinApp> {
       theme: AppTheme.light,
       scaffoldMessengerKey: rootScaffoldMessengerKey,
       routerConfig: appRouter,
+      builder: (context, child) {
+        // Batasi skala font sistem supaya layout dengan ukuran tetap (chip,
+        // bottom nav, dll) tidak pecah saat pengguna memperbesar accessibility
+        // font size di luar skala wajar.
+        final mediaQuery = MediaQuery.of(context);
+        final clamped = mediaQuery.textScaler.clamp(
+          minScaleFactor: 1.0,
+          maxScaleFactor: 1.3,
+        );
+        return MediaQuery(
+          data: mediaQuery.copyWith(textScaler: clamped),
+          child: child!,
+        );
+      },
     );
   }
 }

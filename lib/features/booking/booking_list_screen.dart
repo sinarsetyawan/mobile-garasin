@@ -419,50 +419,48 @@ class _BookingBranchBlock extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (booking.namaPerusahaan != null) ...[
-                      Text(
-                        booking.namaPerusahaan!,
-                        style: const TextStyle(
-                          color: AppColors.primary,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                    ],
-                    Text(
-                      booking.bengkelNama,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 18,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    if (booking.bengkelAlamat != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        booking.bengkelAlamat!,
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 11.5,
-                          height: 1.35,
-                        ),
-                      ),
-                    ],
-                  ],
+              if (booking.namaPerusahaan != null) ...[
+                Text(
+                  booking.namaPerusahaan!,
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+              ],
+              Text(
+                booking.bengkelNama,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 18,
+                  color: AppColors.textPrimary,
                 ),
               ),
-              const SizedBox(width: 8),
-              StatusChip(
-                label: booking.status.label,
-                color: booking.status.color,
+              if (booking.bengkelAlamat != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  booking.bengkelAlamat!,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 11.5,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  StatusChip(
+                    label: booking.status.label,
+                    color: booking.status.color,
+                  ),
+                ],
               ),
             ],
           ),

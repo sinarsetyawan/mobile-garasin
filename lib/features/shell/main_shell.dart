@@ -62,7 +62,7 @@ class _MainShellState extends ConsumerState<MainShell> {
           top: false,
           minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           child: Container(
-            height: 70,
+            constraints: const BoxConstraints(minHeight: 70),
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(24),
@@ -75,17 +75,19 @@ class _MainShellState extends ConsumerState<MainShell> {
                 ),
               ],
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                for (final item in _items)
-                  _NavButton(
-                    item: item,
-                    selected:
-                        widget.navigationShell.currentIndex == item.branchIndex,
-                    onTap: () => _onTap(item.branchIndex),
-                  ),
-              ],
+            child: IntrinsicHeight(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  for (final item in _items)
+                    _NavButton(
+                      item: item,
+                      selected: widget.navigationShell.currentIndex ==
+                          item.branchIndex,
+                      onTap: () => _onTap(item.branchIndex),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

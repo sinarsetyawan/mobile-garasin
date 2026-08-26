@@ -168,26 +168,26 @@ class _ServiceCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Text(history.kodeTransaksi,
+              style:
+                  const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+          const SizedBox(height: 6),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 6,
+            runSpacing: 6,
             children: [
-              Expanded(
-                child: Text(history.kodeTransaksi,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w700, fontSize: 14)),
-              ),
               StatusChip(
                 label: history.status.label,
                 color: statusColor(history.status.label),
                 dense: true,
               ),
-              if (history.statusPembayaran.isNotEmpty) ...[
-                const SizedBox(width: 6),
+              if (history.statusPembayaran.isNotEmpty)
                 StatusChip(
                   label: paymentStatusLabel(history.statusPembayaran),
                   color: paymentStatusColor(history.statusPembayaran),
                   dense: true,
                 ),
-              ],
             ],
           ),
           const SizedBox(height: 8),

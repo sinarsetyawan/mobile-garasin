@@ -127,25 +127,26 @@ class _SaleCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  sale.pelangganNama.isNotEmpty
-                      ? sale.pelangganNama
-                      : sale.tenantNama,
-                  style: const TextStyle(
-                      color: AppColors.textSecondary, fontSize: 12.5),
-                ),
-              ),
-              if (sale.statusPembayaran.isNotEmpty)
+          Text(
+            sale.pelangganNama.isNotEmpty
+                ? sale.pelangganNama
+                : sale.tenantNama,
+            style: const TextStyle(
+                color: AppColors.textSecondary, fontSize: 12.5),
+          ),
+          if (sale.statusPembayaran.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
                 StatusChip(
                   label: paymentStatusLabel(sale.statusPembayaran),
                   color: paymentStatusColor(sale.statusPembayaran),
                   dense: true,
                 ),
-            ],
-          ),
+              ],
+            ),
+          ],
           const SizedBox(height: 4),
           Text('${sale.items.length} item',
               style: const TextStyle(fontSize: 12.5)),
