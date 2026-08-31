@@ -55,6 +55,9 @@ android {
 
     buildTypes {
         release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+
             signingConfig = if (keystoreProperties.isEmpty) {
                 // Belum ada keystore: AAB hasil build ini AKAN DITOLAK Play Store.
                 logger.warn(

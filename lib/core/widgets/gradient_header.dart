@@ -7,7 +7,6 @@ import '../theme/gradients.dart';
 /// Ikon status bar (jam, sinyal, baterai) versi terang — wajib dipakai di atas
 /// header navy, kalau tidak ikonnya tetap gelap dan nyaris tak terlihat.
 const kLightStatusBar = SystemUiOverlayStyle(
-  statusBarColor: Colors.transparent,
   statusBarIconBrightness: Brightness.light, // Android
   statusBarBrightness: Brightness.dark, // iOS
 );
