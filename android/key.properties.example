@@ -1,0 +1,15 @@
+# Salin jadi android/key.properties lalu isi nilainya. Jangan commit file aslinya.
+# cp android/key.properties.example android/key.properties
+#
+# Dipakai oleh android/app/build.gradle.kts untuk signing build release.
+# Kalau file key.properties tidak ada, build jatuh ke signing config debug.
+#
+# Membuat keystore baru:
+#   keytool -genkey -v -keystore ~/garasin-release.jks \
+#     -keyalg RSA -keysize 2048 -validity 10000 -alias garasin
+
+storePassword=
+keyPassword=
+keyAlias=
+# Path absolut ke file .jks, atau relatif terhadap folder android/app
+storeFile=
